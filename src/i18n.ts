@@ -13,7 +13,6 @@ const fr = {
     document: 'Vérifier un document',
     brief: 'Rédiger depuis un brief',
   } as Record<Mode, string>,
-  greeting: 'Bonsoir. Posez une question, déposez un document ou décrivez ce qu’il faut rédiger.',
   placeholder: {
     question: 'Que prévoit le droit algérien sur…',
     document: 'Que faut-il vérifier ? (facultatif)',
@@ -120,6 +119,31 @@ const fr = {
   covered: 'Couverte',
   noObligations: 'Le brouillon n’a pas de liste d’obligations.',
   openSource: 'Voir la source',
+  hello: (hour: number): string => (hour >= 5 && hour < 18 ? 'Bonjour.' : 'Bonsoir.'),
+  homeIntro: 'Posez une question, déposez un document ou décrivez ce qu’il faut rédiger.',
+  attach: 'Joindre un document',
+  modeGroup: 'Mode',
+  switchLang: 'Changer de langue',
+  homeCards: {
+    ask: {
+      title: 'Que prévoit un texte précis ?',
+      hint: 'Citez une loi ou un décret',
+      prompt: 'Que prévoit la loi n° 25-9001 sur la période d’essai ?',
+    },
+    check: { title: 'Vérifier un contrat', hint: 'PDF ou Word, clause par clause' },
+    draft: { title: 'Rédiger un document', hint: 'Contrat, règlement intérieur…' },
+    lookup: { title: 'Ouvrir un passage', hint: 'Collez un ID, ex. f2025090…' },
+  },
+  corpusLine: 'Recueil : Journal officiel 2020-01 → 2026-11, éditions FR et AR.',
+  lookupPlaceholder: 'Rechercher ou coller un ID',
+  open: 'Ouvrir',
+  openTwin: { fr: 'Ouvrir le jumeau français', ar: 'Ouvrir le jumeau arabe' } as Record<Lang, string>,
+  actions: 'Actions',
+  askAboutText: 'Poser une question sur ce texte',
+  askAbout: (ref: string) => `Que prévoit ${ref} ?`,
+  joShort: (n: number, year: number, page: number) => `JO n° ${n}/${year} · p. ${page}`,
+  notAnId: 'Collez un identifiant de passage, par exemple f2025090.loi-25-9001.art5.0.',
+  lookupNote: 'Sans appel au modèle.',
 }
 
 type Copy = typeof fr
@@ -127,7 +151,6 @@ type Copy = typeof fr
 const ar: Copy = {
   modes: { question: 'سؤال', document: 'تحقق', brief: 'صياغة' },
   modeTitles: { question: 'سؤال', document: 'التحقق من وثيقة', brief: 'الصياغة انطلاقاً من موجز' },
-  greeting: 'مساء الخير. اطرح سؤالاً أو أودِع وثيقة أو صِف ما تريد صياغته.',
   placeholder: {
     question: 'ماذا ينص القانون الجزائري بشأن…',
     document: 'ما الذي يجب التحقق منه؟ (اختياري)',
@@ -227,6 +250,31 @@ const ar: Copy = {
   covered: 'مستوفى',
   noObligations: 'لا تتضمن المسودة قائمة التزامات.',
   openSource: 'عرض المصدر',
+  hello: (hour: number) => (hour >= 5 && hour < 18 ? 'صباح الخير.' : 'مساء الخير.'),
+  homeIntro: 'اطرح سؤالاً أو أودِع وثيقة أو صِف ما تريد صياغته.',
+  attach: 'إرفاق وثيقة',
+  modeGroup: 'الوضع',
+  switchLang: 'تغيير اللغة',
+  homeCards: {
+    ask: {
+      title: 'ماذا ينص نص معيّن؟',
+      hint: 'اذكر قانوناً أو مرسوماً',
+      prompt: 'ماذا ينص القانون رقم 25-9001 بشأن فترة التجربة؟',
+    },
+    check: { title: 'التحقق من عقد', hint: 'PDF أو Word، بنداً بنداً' },
+    draft: { title: 'صياغة وثيقة', hint: 'عقد، نظام داخلي…' },
+    lookup: { title: 'فتح مقطع', hint: 'الصق معرّفاً، مثلاً f2025090…' },
+  },
+  corpusLine: 'المجموعة: الجريدة الرسمية 2020-01 ← 2026-11، الطبعتان الفرنسية والعربية.',
+  lookupPlaceholder: 'ابحث أو الصق معرّفاً',
+  open: 'فتح',
+  openTwin: { fr: 'فتح النظير الفرنسي', ar: 'فتح النظير العربي' },
+  actions: 'إجراءات',
+  askAboutText: 'طرح سؤال حول هذا النص',
+  askAbout: (ref: string) => `ماذا ينص ${ref}؟`,
+  joShort: (n: number, year: number, page: number) => `ج.ر عدد ${n}/${year} · ص. ${page}`,
+  notAnId: 'الصق معرّف مقطع، مثلاً f2025090.loi-25-9001.art5.0.',
+  lookupNote: 'دون استدعاء النموذج.',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

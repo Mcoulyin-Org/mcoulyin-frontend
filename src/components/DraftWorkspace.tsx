@@ -157,7 +157,7 @@ function Conversation({
 
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2.5 text-small text-fg-muted">
-          <Logo size={22} />
+          <Logo size={20} />
           {running && <Spinner />}
           <span>{status}</span>
         </div>
