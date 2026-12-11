@@ -5,7 +5,7 @@ import type { Finding, TaskResult } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { finalDetail } from '../lib/result'
 import { CitedText, type CiteContext } from './CitedText'
-import { isList, listItems } from '../lib/markdown'
+import { isList, listItems, plainText } from '../lib/markdown'
 import { FindingTag, WithPlaceholders } from './ui'
 
 export function AnswerBody({ result, ctx }: { result: TaskResult; ctx: CiteContext }) {
@@ -45,7 +45,7 @@ function FindingRow({ finding, lang, ctx }: { finding: Finding; lang: Lang; ctx:
         </p>
         {finding.clause && (
           <p className="mt-1 text-caption text-fg-muted">
-            {finding.clause.id} · {finding.clause.title}
+            {finding.clause.id} · {plainText(finding.clause.title)}
             {finding.clause.page ? ` · p. ${finding.clause.page}` : ''}
           </p>
         )}

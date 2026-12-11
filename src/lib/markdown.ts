@@ -16,3 +16,8 @@ export function listItems(block: string): string[] {
   }
   return items
 }
+
+/** A heading the reader parsed from the document, without its Markdown emphasis: "**Article 7**". */
+export function plainText(text: string): string {
+  return text.replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/^#+\s+/, '').trim()
+}
