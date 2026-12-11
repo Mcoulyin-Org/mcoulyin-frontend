@@ -1,0 +1,382 @@
+// Drafting from a brief (C1-Draft, S-FR-DraftEmpty): the conversation in a 460px column, the draft
+// in an editor pane beside it with its properties, and "Brouillon / Obligations" tabs.
+
+import { Copy, FileText } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import type { DraftResult, TaskInput, TaskResult, TraceStep } from '../api/types'
+import { USE_MOCK } from '../config'
+import { COPY, type Lang } from '../i18n'
+import { draftObligations, finalDetail, type Obligation } from '../lib/result'
+import { CitedMarkdown, CitedText, type CiteContext } from './CitedText'
+import { Composer } from './Composer'
+import { ProgressSteps } from './SidePanel'
+import { FindingTag, Logo, PlaceholderToken, Spinner } from './ui'
+
+export interface DraftRun {
+  input: TaskInput
+  steps: TraceStep[]
+  result: TaskResult | null
+  error: string | null
+}
+
+export function DraftWorkspace({
+  run,
+  lang,
+  ctx,
+  running,
+  draft,
+  setDraft,
+  onSubmit,
+  onStop,
+  onRetry,
+  onOpenPassage,
+}: {
+  run: DraftRun | null
+  lang: Lang
+  ctx: CiteContext | null
+  running: boolean
+  draft: string
+  setDraft: (text: string) => void
+  onSubmit: (input: TaskInput) => void
+  onStop: () => void
+  onRetry: () => void
+  onOpenPassage: (id: string) => void
+}) {
+  const t = COPY[lang]
+  const result = run?.result ?? null
+  const answered = result?.trace.outcome === 'answered' ? result : null
+
+  return (
+    <div className="flex min-w-0 flex-1">
+      {/* Conversation */}
+      <section
+        aria-label={t.modeTitles.brief}
+        className="flex w-[460px] min-w-[360px] shrink flex-col border-e border-border bg-bg"
+      >
+        <div className="flex h-14 shrink-0 items-center gap-3 px-[22px]">
+          <h1 className="truncate text-[15px] leading-[22px] font-medium">{t.modeTitles.brief}</h1>
+          {USE_MOCK && (
+            <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
+              mock
+            </span>
+          )}
+        </div>
+        <div className="flex-1 overflow-y-auto px-[22px] pb-4">
+          {run ? (
+            <Conversation run={run} lang={lang} ctx={ctx} running={running} onRetry={onRetry} />
+          ) : (
+            <div className="flex flex-col gap-3.5 pt-10">
+              <h2 className="text-[22px] leading-[30px] font-medium tracking-[-0.01em] rtl:tracking-normal">
+                {t.draftHeading}
+              </h2>
+              <p className="text-body text-fg-muted">{t.draftIntro}</p>
+              <div className="mt-2 flex flex-col gap-2">
+                {t.starters.brief.map((text) => (
+                  <button
+                    key={text}
+                    type="button"
+                    onClick={() => setDraft(text)}
+                    className="rounded-md border border-border-strong bg-bg px-3.5 py-2.5 text-start text-[14px] leading-5 font-medium hover:bg-bg-subtle"
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="px-[22px] pt-3.5 pb-5">
+          <Composer
+            mode="brief"
+            lang={lang}
+            running={running}
+            onSubmit={onSubmit}
+            onStop={onStop}
+            draft={draft}
+            setDraft={setDraft}
+            placeholder={t.draftPlaceholder}
+          />
+          <p className="mt-2 text-center text-caption text-fg-muted">{t.disclaimer}</p>
+        </div>
+      </section>
+
+      {/* Editor */}
+      <main className="flex min-w-0 flex-1 flex-col bg-bg-subtle">
+        {answered && ctx ? (
+          <Editor result={answered} lang={lang} ctx={ctx} onOpenPassage={onOpenPassage} />
+        ) : (
+          <>
+            <div className="flex h-14 shrink-0 items-center border-b border-border bg-bg px-7 text-[15px] font-medium text-fg-muted">
+              {t.draftPane}
+            </div>
+            <div className="m-7 mt-6 flex flex-1 flex-col items-center justify-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-border-strong p-6 text-center">
+              {running ? <Spinner size={20} /> : <FileText size={28} strokeWidth={1.6} className="text-fg-muted" />}
+              <span className="text-[15px] font-medium">{running ? t.drafting : t.draftEmptyTitle}</span>
+              {!running && (
+                <span className="max-w-[360px] text-caption text-fg-muted">
+                  {t.draftEmptyBody} <PlaceholderToken>{t.draftEmptyToken}</PlaceholderToken>.
+                </span>
+              )}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}
+
+function Conversation({
+  run,
+  lang,
+  ctx,
+  running,
+  onRetry,
+}: {
+  run: DraftRun
+  lang: Lang
+  ctx: CiteContext | null
+  running: boolean
+  onRetry: () => void
+}) {
+  const t = COPY[lang]
+  const { input, result } = run
+  const brief = input.kind === 'brief' ? input.brief : ''
+  const outcome = result?.trace.outcome
+  const draft = result && outcome === 'answered' ? finalDetail<DraftResult>(result) : null
+  const status = !result
+    ? t.drafting
+    : outcome === 'refused'
+      ? t.refusedHeader
+      : outcome === 'answered'
+        ? t.grounded(new Set(result.record.citations.map((c) => `${c.text}|${c.article}`)).size)
+        : t.fallbackHeader
+
+  return (
+    <div className="flex flex-col gap-[18px] pt-2">
+      <p className="max-w-[330px] self-end rounded-xl bg-bg-muted px-4 py-3 text-body whitespace-pre-wrap">{brief}</p>
+
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center gap-2.5 text-small text-fg-muted">
+          <Logo size={22} />
+          {running && <Spinner />}
+          <span>{status}</span>
+        </div>
+        <ProgressSteps steps={run.steps} running={running} lang={lang} />
+      </div>
+
+      {run.error && (
+        <div className="text-body">
+          {t.error}{' '}
+          <button type="button" onClick={onRetry} className="text-primary underline underline-offset-2">
+            {t.retry}
+          </button>
+          <p className="mt-1 text-caption text-fg-muted" dir="ltr">
+            {run.error}
+          </p>
+        </div>
+      )}
+      {result && outcome !== 'answered' && (
+        <div className="space-y-2">
+          <FindingTag status="refused" label={t.refusedHeader} />
+          <p className="text-body">{result.record.answer}</p>
+        </div>
+      )}
+
+      {draft && ctx && draft.notes.length > 0 && (
+        <section className="rounded-lg bg-bg-subtle px-4 py-3.5">
+          <h3 className="mb-1.5 text-small font-semibold">{t.notes}</h3>
+          <ul className="list-disc space-y-1.5 ps-5 text-body">
+            {draft.notes.map((note, i) => (
+              <li key={i}>
+                <CitedText text={note} ctx={ctx} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {draft && draft.missing.length > 0 && (
+        <section className="rounded-lg bg-bg-subtle px-4 py-3.5">
+          <h3 className="mb-1.5 text-small font-semibold">{t.missingFacts}</h3>
+          <ul className="list-disc space-y-1 ps-5 text-body">
+            {draft.missing.map((fact, i) => (
+              <li key={i}>{fact}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Editor({
+  result,
+  lang,
+  ctx,
+  onOpenPassage,
+}: {
+  result: TaskResult
+  lang: Lang
+  ctx: CiteContext
+  onOpenPassage: (id: string) => void
+}) {
+  const t = COPY[lang]
+  const [tab, setTab] = useState<'draft' | 'obligations'>('draft')
+  const [copied, setCopied] = useState(false)
+  const draft = finalDetail<DraftResult>(result)
+  const document = draft?.document ?? result.record.answer
+  const language = result.trace.language
+  const obligations = draftObligations(result)
+  const covered = obligations.filter((o) => o.status === 'covered').length
+  const placeholders = draft?.placeholders.length ?? 0
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(document)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  return (
+    <>
+      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-bg px-7">
+        <h2 className="min-w-0 truncate text-[15px] font-medium">
+          {draft?.doc_type ? t.draftTitle(draft.doc_type) : t.draftPane}
+        </h2>
+        <button
+          type="button"
+          onClick={copy}
+          className="ms-auto flex h-9 shrink-0 items-center gap-2 rounded-md bg-ink px-4 text-[14px] font-medium text-white hover:bg-ink-hover"
+        >
+          <Copy size={16} strokeWidth={1.6} />
+          {copied ? t.copied : t.copyText}
+        </button>
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <dl className="flex flex-col gap-0.5 px-7 pt-4 pb-2">
+          {draft?.doc_type && (
+            <PropertyRow label={t.propType}>
+              <Tag>{draft.doc_type}</Tag>
+            </PropertyRow>
+          )}
+          <PropertyRow label={t.propLanguage}>
+            <Tag>{t.twinLabel[language]}</Tag>
+          </PropertyRow>
+          {obligations.length > 0 && (
+            <PropertyRow label={t.propObligations}>
+              <Tag>{t.obligationsCovered(covered, obligations.length)}</Tag>
+              <button
+                type="button"
+                onClick={() => setTab('obligations')}
+                className="ms-2 text-[13px] text-primary underline-offset-2 hover:underline"
+              >
+                {t.seeList}
+              </button>
+            </PropertyRow>
+          )}
+          {placeholders > 0 && (
+            <PropertyRow label={t.propToFill}>
+              <Tag tint>{t.placeholderCount(placeholders)}</Tag>
+            </PropertyRow>
+          )}
+        </dl>
+
+        <div className="mx-7 mt-2 mb-6 flex flex-col rounded-lg border border-border bg-bg">
+          <div className="flex h-[46px] shrink-0 items-center border-b border-bg-active px-3.5">
+            <div role="tablist" className="ms-auto flex gap-0.5">
+              {(['draft', 'obligations'] as const).map((key) => (
+                <button
+                  key={key}
+                  role="tab"
+                  type="button"
+                  aria-selected={tab === key}
+                  onClick={() => setTab(key)}
+                  className={`h-7 rounded-[7px] px-2.5 text-[13px] font-medium ${
+                    tab === key ? 'border border-border bg-bg text-fg' : 'text-fg-muted hover:text-fg'
+                  }`}
+                >
+                  {key === 'draft' ? t.draftPane : t.propObligations}
+                </button>
+              ))}
+            </div>
+          </div>
+          {tab === 'draft' ? (
+            <article
+              role="tabpanel"
+              lang={language}
+              dir={language === 'ar' ? 'rtl' : 'ltr'}
+              className="law-body max-w-[720px] px-10 py-[26px]"
+            >
+              <CitedMarkdown text={document} ctx={ctx} />
+            </article>
+          ) : (
+            <div role="tabpanel" className="px-6 py-2">
+              {obligations.length ? (
+                obligations.map((o) => (
+                  <ObligationRow key={o.id} obligation={o} lang={lang} onOpenPassage={onOpenPassage} />
+                ))
+              ) : (
+                <p className="py-4 text-body text-fg-muted">{t.noObligations}</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function PropertyRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[120px_1fr] items-center gap-2 py-1 text-[13px]">
+      <dt className="text-fg-muted">{label}</dt>
+      <dd className="flex items-center">{children}</dd>
+    </div>
+  )
+}
+
+function Tag({ children, tint }: { children: ReactNode; tint?: boolean }) {
+  return (
+    <span
+      className={`inline-flex h-7 items-center rounded-md px-2.5 text-[13px] ${
+        tint ? 'bg-primary-tint text-primary' : 'bg-bg-muted text-fg'
+      }`}
+    >
+      {children}
+    </span>
+  )
+}
+
+function ObligationRow({
+  obligation,
+  lang,
+  onOpenPassage,
+}: {
+  obligation: Obligation
+  lang: Lang
+  onOpenPassage: (id: string) => void
+}) {
+  const t = COPY[lang]
+  const tag =
+    obligation.status === 'covered' ? (
+      <FindingTag status="satisfied" label={t.covered} />
+    ) : (
+      <FindingTag status={obligation.status} label={t.findings[obligation.status]} />
+    )
+  return (
+    <div className="grid grid-cols-[128px_1fr] gap-x-4 border-t border-bg-active py-3.5 first:border-t-0">
+      <div className="pt-0.5">{tag}</div>
+      <div className="min-w-0">
+        <p className="text-body">{obligation.text}</p>
+        {obligation.passages[0] && (
+          <button
+            type="button"
+            onClick={() => onOpenPassage(obligation.passages[0])}
+            className="mt-1 text-[13px] text-primary underline-offset-2 hover:underline"
+          >
+            {t.openSource}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

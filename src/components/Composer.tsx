@@ -14,6 +14,7 @@ export function Composer({
   onStop,
   draft,
   setDraft,
+  placeholder,
 }: {
   mode: Mode
   lang: Lang
@@ -22,6 +23,7 @@ export function Composer({
   onStop: () => void
   draft: string
   setDraft: (text: string) => void
+  placeholder?: string
 }) {
   const t = COPY[lang]
   const [file, setFile] = useState<File | null>(null)
@@ -108,8 +110,8 @@ export function Composer({
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKey}
           rows={mode === 'brief' ? 3 : 1}
-          placeholder={t.placeholder[mode]}
-          aria-label={t.placeholder[mode]}
+          placeholder={placeholder ?? t.placeholder[mode]}
+          aria-label={placeholder ?? t.placeholder[mode]}
           className="max-h-[160px] min-h-[24px] flex-1 resize-none bg-transparent text-[15.5px] leading-6 outline-none placeholder:text-fg-muted"
         />
         {running ? (
