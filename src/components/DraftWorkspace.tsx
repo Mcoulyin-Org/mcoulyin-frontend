@@ -53,7 +53,7 @@ export function DraftWorkspace({
   return (
     <div className="flex min-w-0 flex-1 flex-col lg:flex-row">
       {run && (
-        <div role="tablist" className="mx-4 mt-3 grid shrink-0 grid-cols-2 rounded-md bg-bg-segment p-[3px] lg:hidden">
+        <div role="tablist" className="mx-4 mt-3 grid shrink-0 grid-cols-2 rounded-[11px] border border-border bg-bg-segment p-[3px] lg:hidden">
           {(['conversation', 'draft'] as const).map((key) => (
             <button
               key={key}
@@ -61,8 +61,8 @@ export function DraftWorkspace({
               role="tab"
               aria-selected={pane === key}
               onClick={() => setChosen({ result, pane: key })}
-              className={`h-10 rounded-[8px] text-[13.5px] font-medium ${
-                pane === key ? 'bg-bg text-fg shadow-[0_0_0_1px_var(--color-border)]' : 'text-fg-muted'
+              className={`h-9 rounded-[8px] text-[13.5px] font-medium transition-colors duration-150 ${
+                pane === key ? 'bg-bg-elevated text-fg shadow-xs ring-1 ring-border' : 'text-fg-muted hover:text-fg'
               }`}
             >
               {key === 'conversation' ? t.conversationTab : t.draftPane}
@@ -73,14 +73,14 @@ export function DraftWorkspace({
       {/* Conversation */}
       <section
         aria-label={t.modeTitles.brief}
-        className={`flex min-h-0 flex-1 flex-col border-border bg-bg lg:w-[460px] lg:min-w-[360px] lg:flex-none lg:shrink lg:border-e ${
+        className={`flex min-h-0 flex-1 flex-col border-border bg-bg lg:w-[360px] lg:min-w-[320px] lg:flex-none lg:shrink lg:border-e xl:w-[420px] 2xl:w-[460px] ${
           pane === 'draft' ? 'max-lg:hidden' : ''
         }`}
       >
-        <div className="hidden h-14 shrink-0 items-center gap-3 px-[22px] md:flex">
+        <div className="hidden h-14 shrink-0 items-center gap-3 border-b border-border/70 px-[22px] md:flex">
           <h1 className="truncate text-[15px] leading-[22px] font-medium">{t.modeTitles.brief}</h1>
           {USE_MOCK && (
-            <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
+            <span className="rounded-sm border border-border bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
               mock
             </span>
           )}
@@ -89,7 +89,7 @@ export function DraftWorkspace({
           {run ? (
             <Conversation run={run} lang={lang} ctx={ctx} running={running} onRetry={onRetry} />
           ) : (
-            <div className="flex flex-col gap-3.5 pt-6 md:pt-10">
+            <div className="flex flex-col gap-3.5 pt-6 md:pt-8">
               <h2 className="text-[22px] leading-[30px] font-medium tracking-[-0.01em] rtl:leading-[38px] rtl:tracking-normal">
                 {t.draftHeading}
               </h2>
@@ -100,7 +100,7 @@ export function DraftWorkspace({
                     key={text}
                     type="button"
                     onClick={() => setDraft(text)}
-                    className="rounded-md border border-border-strong bg-bg px-3.5 py-2.5 text-start text-[14px] leading-5 font-medium hover:bg-bg-subtle rtl:leading-6"
+                    className="rounded-xl border border-border bg-bg-elevated px-3.5 py-2.5 text-start text-[14px] leading-5 font-medium shadow-card transition-colors duration-150 hover:border-primary-border hover:bg-bg-subtle rtl:leading-6"
                   >
                     {text}
                   </button>
@@ -126,17 +126,17 @@ export function DraftWorkspace({
 
       {/* Editor */}
       <main
-        className={`min-h-0 min-w-0 flex-1 flex-col bg-bg-subtle ${pane === 'conversation' ? 'hidden lg:flex' : 'flex'}`}
+        className={`bg-grid min-h-0 min-w-0 flex-1 flex-col ${pane === 'conversation' ? 'hidden lg:flex' : 'flex'}`}
       >
         {answered && ctx ? (
           <Editor result={answered} lang={lang} ctx={ctx} onOpenPassage={onOpenPassage} />
         ) : (
           <>
-            <div className="hidden h-14 shrink-0 items-center border-b border-border bg-bg px-7 text-[15px] font-medium text-fg-muted md:flex">
+            <div className="hidden h-14 shrink-0 items-center border-b border-border bg-bg/85 px-6 text-[15px] font-medium text-fg-muted backdrop-blur-sm md:flex">
               {t.draftPane}
             </div>
-            <div className="m-4 flex flex-1 md:m-7 md:mt-6 flex-col items-center justify-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-border-strong p-6 text-center">
-              {running ? <Spinner size={20} /> : <FileText size={28} strokeWidth={1.6} className="text-fg-muted" />}
+            <div className="m-4 flex flex-1 flex-col items-center justify-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-border-strong bg-bg-elevated/70 p-6 text-center md:m-7 md:mt-6">
+              {running ? <Spinner size={20} /> : <FileText size={28} strokeWidth={1.6} className="text-primary/70" />}
               <span className="text-[15px] font-medium">{running ? t.drafting : t.draftEmptyTitle}</span>
               {!running && (
                 <span className="max-w-[360px] text-caption text-fg-muted">
@@ -182,7 +182,7 @@ function Conversation({
 
   return (
     <div className="flex flex-col gap-[18px] pt-2">
-      <p dir="auto" className="max-w-[330px] self-end rounded-xl bg-bg-muted px-4 py-3 text-body whitespace-pre-wrap">
+      <p dir="auto" className="max-w-[min(340px,88%)] self-end rounded-2xl border border-border bg-bg-elevated px-4 py-3 text-body whitespace-pre-wrap shadow-card">
         {brief}
       </p>
 
@@ -206,7 +206,7 @@ function Conversation({
       )}
 
       {draft && ctx && draft.notes.length > 0 && (
-        <section className="rounded-lg bg-bg-subtle px-4 py-3.5">
+        <section className="rounded-xl border border-border bg-bg-subtle px-4 py-3.5">
           <h3 className="mb-1.5 text-small font-semibold">{t.notes}</h3>
           <ul lang={resultLang} dir={resultDir} className="list-disc space-y-1.5 ps-5 text-body">
             {draft.notes.map((note, i) => (
@@ -218,7 +218,7 @@ function Conversation({
         </section>
       )}
       {draft && draft.missing.length > 0 && (
-        <section className="rounded-lg bg-bg-subtle px-4 py-3.5">
+        <section className="rounded-xl border border-border bg-bg-subtle px-4 py-3.5">
           <h3 className="mb-1.5 text-small font-semibold">{t.missingFacts}</h3>
           <ul lang={resultLang} dir={resultDir} className="list-disc space-y-1 ps-5 text-body">
             {draft.missing.map((fact, i) => (
@@ -260,7 +260,7 @@ function Editor({
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-bg px-4 md:px-7">
+      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-bg/85 px-4 backdrop-blur-sm md:px-7">
         <h2 className="min-w-0 truncate text-[15px] font-medium">
           {draft?.doc_type ? (
             lang === language ? (
@@ -281,9 +281,9 @@ function Editor({
         <button
           type="button"
           onClick={copy}
-          className="ms-auto flex h-9 shrink-0 items-center gap-2 rounded-md bg-ink px-4 text-[14px] font-medium text-white hover:bg-ink-hover"
+          className="ms-auto flex h-9 shrink-0 items-center gap-2 rounded-[10px] bg-primary-bg px-3.5 text-[13.5px] font-medium text-on-primary transition-colors duration-150 hover:bg-primary-bg-hover active:scale-[0.98]"
         >
-          <Copy size={16} strokeWidth={1.6} />
+          <Copy size={15} strokeWidth={1.7} />
           {copied ? t.copied : t.copyText}
         </button>
       </div>
@@ -321,9 +321,9 @@ function Editor({
           )}
         </dl>
 
-        <div className="mx-3 mt-2 mb-6 flex flex-col rounded-lg border border-border bg-bg md:mx-7">
-          <div className="flex h-[46px] shrink-0 items-center border-b border-bg-active px-3.5">
-            <div role="tablist" className="ms-auto flex gap-0.5">
+        <div className="mx-3 mt-2 mb-6 flex flex-col rounded-xl border border-border bg-bg-elevated shadow-card md:mx-7">
+          <div className="flex h-[46px] shrink-0 items-center border-b border-border px-3.5">
+            <div role="tablist" className="ms-auto flex gap-0.5 rounded-[9px] border border-border bg-bg-segment p-0.5">
               {(['draft', 'obligations'] as const).map((key) => (
                 <button
                   key={key}
@@ -331,8 +331,8 @@ function Editor({
                   type="button"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={`h-7 rounded-[7px] px-2.5 text-[13px] font-medium ${
-                    tab === key ? 'border border-border bg-bg text-fg' : 'text-fg-muted hover:text-fg'
+                  className={`h-7 rounded-[6px] px-2.5 text-[13px] font-medium transition-colors duration-150 ${
+                    tab === key ? 'bg-bg-elevated text-fg shadow-xs ring-1 ring-border' : 'text-fg-muted hover:text-fg'
                   }`}
                 >
                   {key === 'draft' ? t.draftPane : t.propObligations}

@@ -142,11 +142,13 @@ const fr = {
   notAnId: 'Collez un identifiant de passage, par exemple f2025090.loi-25-9001.art5.0.',
   lookupNote: 'Sans appel au modèle.',
   errors: {
-    offline: 'Le serveur ne répond pas. Vérifiez que le back-end tourne (make dev).',
-    auth: 'Clé d’API manquante ou refusée : renseignez VITE_API_KEY dans .env.local.',
+    offline: 'Impossible de joindre le service pour le moment. Vérifiez votre connexion ou réessayez dans un instant.',
+    auth: 'Accès non autorisé. Vos droits d’accès ne permettent pas cette action.',
     rateLimit: 'Trop de demandes en peu de temps. Réessayez dans une minute.',
-    unavailable: 'Le recueil n’est pas disponible pour le moment.',
-    server: (status: number) => `Le serveur a renvoyé une erreur (${status}).`,
+    unavailable: 'Le service est temporairement indisponible. Veuillez réessayer dans un instant.',
+    timeout: 'Le délai d’attente a été dépassé. Veuillez réessayer.',
+    badRequest: 'La demande n’a pas pu être traitée. Vérifiez les informations saisies et réessayez.',
+    server: 'Une erreur inattendue est survenue. Veuillez réessayer dans un instant.',
   },
   pageShort: 'p.',
   prevSource: 'Source précédente',
@@ -186,6 +188,8 @@ const fr = {
   expandNav: 'Déplier la barre latérale',
   collapseNav: 'Replier la barre latérale',
   search: 'Rechercher',
+  darkMode: 'Mode sombre',
+  lightMode: 'Mode clair',
 }
 
 type Copy = typeof fr
@@ -330,11 +334,13 @@ const ar: Copy = {
   notAnId: 'الصق معرّف مقطع، مثلاً \u2066a2025090.loi-25-9001.art12bis.0\u2069.',
   lookupNote: 'دون استدعاء النموذج.',
   errors: {
-    offline: 'الخادم لا يستجيب. تأكد من تشغيل الواجهة الخلفية (\u2066make dev\u2069).',
-    auth: 'مفتاح \u2066API\u2069 مفقود أو مرفوض: أضف \u2066VITE_API_KEY\u2069 في \u2066.env.local\u2069.',
+    offline: 'تعذّر الاتصال بالخدمة حالياً. تحقّق من اتصالك بالإنترنت أو أعد المحاولة بعد لحظات.',
+    auth: 'غير مصرّح بهذا الإجراء. تحقّق من صلاحيات الوصول وأعد المحاولة.',
     rateLimit: 'طلبات كثيرة في وقت قصير. أعد المحاولة بعد دقيقة.',
-    unavailable: 'المدونة غير متاحة حالياً.',
-    server: (status: number) => `أعاد الخادم خطأً (${status}).`,
+    unavailable: 'الخدمة غير متاحة مؤقتاً. يرجى إعادة المحاولة بعد لحظات.',
+    timeout: 'انتهت مهلة الاستجابة. يرجى إعادة المحاولة.',
+    badRequest: 'تعذّرت معالجة الطلب. تحقّق من المعلومات المُدخلة وأعد المحاولة.',
+    server: 'حدث خطأ غير متوقع. يرجى إعادة المحاولة بعد لحظات.',
   },
   pageShort: 'ص.',
   prevSource: 'المصدر السابق',
@@ -368,6 +374,8 @@ const ar: Copy = {
   expandNav: 'توسيع الشريط الجانبي',
   collapseNav: 'طي الشريط الجانبي',
   search: 'بحث',
+  darkMode: 'الوضع الداكن',
+  lightMode: 'الوضع الفاتح',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

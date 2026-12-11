@@ -1,42 +1,64 @@
-// The navigation around every screen. Desktop: a side bar that folds to a rail, with the modes,
-// the recent tasks and the language switch. Phones: a top bar (menu, language), a floating bar
-// with the three modes, and a drawer with the history.
+// The navigation around every screen. Desktop: a side bar that smoothly collapses to a rail,
+// with modes, recent tasks, language switch, and theme toggle. Tablet: rail + overlay drawer.
+// Phones: a top bar (menu, theme, language), a floating bottom bar, and a slide-over drawer.
 
-import { FileCheck, History, MessageSquare, PanelLeft, Pencil, Search, SquarePen, TextAlignStart } from 'lucide-react'
+import {
+  FileCheck,
+  History,
+  MessageSquare,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
+  Search,
+  SquarePen,
+  Sun,
+  TextAlignStart,
+  X,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PASSAGE_ID_RE } from '../api/types'
 import { COPY, type Lang, type Mode } from '../i18n'
 import type { HistoryEntry } from '../lib/history'
 import { useIsWide } from '../lib/media'
+import type { Theme } from '../lib/theme'
 import { Logo, Wordmark } from './ui'
 
 const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
 const MODES = Object.keys(MODE_ICONS) as Mode[]
 
-/** FR | ع. `primary` in the navigation, `ink` inside the home composer. */
+/** Unified FR | ع switch using the primary green design system across sidebar, composer, and mobile header. */
 export function LangSwitch({
   lang,
   onToggle,
-  tone = 'primary',
+  size = 'md',
   shape = 'rounded',
   vertical = false,
 }: {
   lang: Lang
   onToggle: () => void
-  tone?: 'primary' | 'ink'
+  size?: 'sm' | 'md'
   shape?: 'rounded' | 'pill'
   vertical?: boolean
 }) {
   const t = COPY[lang]
-  const round = shape === 'pill' ? 'rounded-full' : tone === 'ink' ? 'rounded-[7px]' : 'rounded-[9px]'
-  const size = tone === 'ink' ? 'h-[30px] w-9 text-[13px]' : 'h-9 w-11 text-[15px]'
+  const pill = shape === 'pill'
+  const trackRadius = pill ? 'rounded-full' : size === 'sm' ? 'rounded-[9px]' : 'rounded-[11px]'
+  const itemRadius = pill ? 'rounded-full' : size === 'sm' ? 'rounded-[6px]' : 'rounded-[8px]'
+  const itemSize =
+    size === 'sm'
+      ? 'h-7 min-w-8 px-2 text-[12.5px]'
+      : vertical
+        ? 'h-8 w-9 text-[13.5px]'
+        : 'h-8 min-w-10 px-2.5 text-[13.5px]'
+
   return (
     <div
       role="group"
       aria-label={t.switchLang}
-      className={`flex shrink-0 gap-0.5 bg-bg-segment p-[3px] font-semibold ${vertical ? 'flex-col' : ''} ${
-        shape === 'pill' ? 'rounded-full' : tone === 'ink' ? 'rounded-[9px]' : 'rounded-[12px]'
-      }`}
+      className={`inline-flex shrink-0 gap-0.5 border border-border bg-bg-segment p-[3px] font-semibold ${
+        vertical ? 'flex-col' : ''
+      } ${trackRadius}`}
     >
       {(['fr', 'ar'] as Lang[]).map((key) => {
         const on = lang === key
@@ -47,15 +69,46 @@ export function LangSwitch({
             lang={key}
             aria-pressed={on}
             onClick={() => !on && onToggle()}
-            className={`flex items-center justify-center transition-colors duration-[120ms] ${size} ${round} ${
-              on ? (tone === 'ink' ? 'bg-ink text-white' : 'bg-primary text-white') : 'text-fg-muted hover:text-fg'
-            } ${key === 'ar' ? 'text-[1.15em]' : ''}`}
+            className={`flex items-center justify-center transition-colors duration-150 ${itemSize} ${itemRadius} ${
+              on
+                ? 'bg-primary-bg text-on-primary shadow-xs'
+                : 'text-fg-muted hover:bg-bg-muted/70 hover:text-fg'
+            } ${key === 'ar' ? 'text-[1.12em]' : ''}`}
           >
             {key === 'fr' ? 'FR' : 'ع'}
           </button>
         )
       })}
     </div>
+  )
+}
+
+/** Light / dark mode toggle button with consistent styling. */
+export function ThemeToggle({
+  theme,
+  onToggle,
+  lang,
+  shape = 'rounded',
+}: {
+  theme: Theme
+  onToggle: () => void
+  lang: Lang
+  shape?: 'rounded' | 'pill'
+}) {
+  const t = COPY[lang]
+  const label = theme === 'dark' ? t.lightMode : t.darkMode
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={label}
+      title={label}
+      className={`flex shrink-0 items-center justify-center border border-border bg-bg-elevated/80 text-fg-icon transition-colors duration-150 hover:border-border-strong hover:bg-bg-muted hover:text-fg active:scale-[0.97] ${
+        shape === 'pill' ? 'size-10 rounded-full' : 'size-9 rounded-[10px]'
+      }`}
+    >
+      {theme === 'dark' ? <Sun size={17} strokeWidth={1.7} /> : <Moon size={17} strokeWidth={1.7} />}
+    </button>
   )
 }
 
@@ -96,16 +149,24 @@ function RecentList({
               type="button"
               onClick={() => onOpen(entry)}
               aria-current={active ? 'page' : undefined}
-              className={`flex w-full items-center gap-3 rounded-[10px] px-3 text-start ${roomy ? 'min-h-14 py-2' : 'min-h-12 py-1.5'} ${
-                active ? 'bg-bg-active' : 'hover:bg-bg-muted active:bg-bg-muted'
+              className={`flex w-full items-center gap-2.5 rounded-[10px] px-2.5 text-start transition-colors duration-150 ${
+                roomy ? 'min-h-14 py-2' : 'min-h-11 py-1.5'
+              } ${
+                active
+                  ? 'bg-primary-tint text-fg'
+                  : 'text-fg hover:bg-bg-muted active:bg-bg-active'
               }`}
             >
-              <Icon size={20} strokeWidth={1.5} className="shrink-0 text-fg-muted" />
+              <Icon
+                size={18}
+                strokeWidth={1.6}
+                className={`shrink-0 ${active ? 'text-primary' : 'text-fg-muted'}`}
+              />
               <span className="min-w-0 flex-1">
-                <span dir="auto" className="block truncate text-[14.5px] font-medium ltr:text-left rtl:text-right">
+                <span dir="auto" className="block truncate text-[14px] font-medium ltr:text-left rtl:text-right">
                   {entry.title}
                 </span>
-                <span className="block truncate text-[12px] leading-[18px] text-fg-muted">
+                <span className="block truncate text-[12px] leading-[17px] text-fg-muted">
                   {t.historyKinds[entry.kind]} ·{' '}
                   {outcome === 'answered'
                     ? t.historyAnswered[entry.kind]
@@ -123,14 +184,9 @@ function RecentList({
   )
 }
 
-/** Collapsed, the panel slides back so only its first 64px show (the rail); its content slides the
- * other way by the same amount, so icons stay put and the edge alone moves. Transforms only. */
-const RAIL_SHIFT = 'ltr:-translate-x-[232px] rtl:translate-x-[232px]'
-const RAIL_COUNTER = 'ltr:translate-x-[232px] rtl:-translate-x-[232px]'
-const EASE = 'duration-300 ease-[var(--ease-atelier)]'
-
 export function Sidebar({
   lang,
+  theme,
   open,
   onToggleOpen,
   mode,
@@ -141,8 +197,10 @@ export function Sidebar({
   onOpenHistory,
   onOpenEntry,
   onToggleLang,
+  onToggleTheme,
 }: {
   lang: Lang
+  theme: Theme
   open: boolean
   onToggleOpen: () => void
   mode: Mode
@@ -153,94 +211,93 @@ export function Sidebar({
   onOpenHistory: () => void
   onOpenEntry: (entry: HistoryEntry) => void
   onToggleLang: () => void
+  onToggleTheme: () => void
 }) {
   const t = COPY[lang]
-  // Under 1024px the side bar stays a rail, so the page keeps its width; it still opens on hover.
   const wide = useIsWide()
-  const pinned = open && wide
-  // Folded, it opens over the page on hover (after a short pause, so passing the pointer by does
-  // not open it) and while the keyboard is inside it.
-  const [peek, setPeek] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-  const peekLater = (next: boolean, delay: number) => {
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setPeek(next), delay)
-  }
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  const expanded = pinned || peek
-  const floating = peek && !pinned
+  // On tablets (md..lg), open state floats as an overlay drawer so main content keeps full width.
+  const [tabletOpen, setTabletOpen] = useState(false)
+  const expanded = wide ? open : tabletOpen
+  const overlay = !wide && tabletOpen
 
-  const item = (current: boolean) =>
-    `group relative flex h-12 w-full shrink-0 items-center gap-3 px-2.5 text-[16px] font-medium transition-colors duration-150 ${
-      current ? 'text-fg' : 'text-fg-muted hover:text-fg'
-    }`
-  // The row's surface; folded, a clip keeps only a 40px tile around the icon.
-  const surface = (current: boolean) =>
-    `absolute inset-0 rounded-[10px] transition-[clip-path,background-color] ${EASE} ${
-      current ? 'bg-bg-active' : 'group-hover:bg-bg-muted'
+  const handleToggle = () => {
+    if (wide) onToggleOpen()
+    else setTabletOpen((v) => !v)
+  }
+
+  const closeOverlay = useCallback(() => {
+    if (!wide) setTabletOpen(false)
+  }, [wide])
+
+  useEffect(() => {
+    if (!overlay) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTabletOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [overlay])
+
+  const navItemClass = (current: boolean) =>
+    `group relative flex h-10 w-full shrink-0 items-center rounded-[10px] text-[14.5px] font-medium transition-colors duration-150 ${
+      expanded ? 'gap-3 px-3 justify-start' : 'justify-center px-0'
     } ${
-      expanded
-        ? '[clip-path:inset(0_round_10px)]'
-        : 'ltr:[clip-path:inset(0_calc(100%_-_40px)_0_0_round_10px)] rtl:[clip-path:inset(0_0_0_calc(100%_-_40px)_round_10px)]'
+      current
+        ? 'bg-primary-tint text-primary'
+        : 'text-fg-muted hover:bg-bg-muted hover:text-fg'
     }`
-  const label = `relative truncate transition-opacity duration-200 ${expanded ? 'opacity-100' : 'opacity-0'}`
 
   return (
-    <div className={`relative hidden shrink-0 transition-[width] md:block ${EASE} ${pinned ? 'w-[296px]' : 'w-16'}`}>
-      <nav
-        aria-label={t.menu}
-        onMouseEnter={() => peekLater(true, 140)}
-        onMouseLeave={() => peekLater(false, 200)}
-        onFocus={(event) => {
-          if (!event.target.matches(':focus-visible')) return
-          window.clearTimeout(timer.current)
-          setPeek(true)
-        }}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) peekLater(false, 0)
-        }}
-        onKeyDown={(event) => event.key === 'Escape' && setPeek(false)}
-        className={`absolute inset-y-0 start-0 z-40 w-[296px] overflow-hidden border-e border-border bg-bg-subtle transition-[translate,box-shadow] ${EASE} ${
-          expanded ? 'translate-x-0' : RAIL_SHIFT
-        } ${floating ? 'shadow-pop' : 'shadow-none'}`}
-      >
+    <>
+      {overlay && (
         <div
-          className={`flex h-full w-[296px] flex-col px-3 pt-5 pb-5 transition-transform ${EASE} ${
-            expanded ? 'translate-x-0' : RAIL_COUNTER
+          aria-hidden
+          onClick={closeOverlay}
+          className="fixed inset-0 z-30 hidden bg-scrim animate-[fade_180ms_ease-out] md:block lg:hidden"
+        />
+      )}
+      <div
+        className={`relative hidden shrink-0 transition-[width] duration-250 ease-[var(--ease-atelier)] md:block ${
+          wide && open ? 'w-[264px]' : 'w-16'
+        }`}
+      >
+        <nav
+          aria-label={t.menu}
+          className={`flex h-full flex-col overflow-hidden border-e border-border bg-bg-subtle transition-[width,box-shadow] duration-250 ease-[var(--ease-atelier)] ${
+            overlay ? 'fixed inset-y-0 start-0 z-40 w-[264px] shadow-pop' : 'w-full'
           }`}
         >
-          <div className="relative h-10 shrink-0">
-            {/* Left to right, the mark stays and the letters fade; right to left, the mark sits at the
-                far end of the name, so the lone mark takes over in the rail */}
-            <span
-              className={`absolute top-0 start-0 transition-opacity duration-200 ltr:-ms-0.5 ${expanded ? '' : 'rtl:opacity-0'}`}
-            >
-              <Wordmark height={40} collapsed={!expanded} />
-            </span>
-            <span
-              aria-hidden
-              className={`absolute top-1.5 start-1.5 hidden transition-opacity duration-200 rtl:block ${expanded ? 'opacity-0' : ''}`}
-            >
-              <Logo />
-            </span>
-            {wide && (
-              <button
-                type="button"
-                onClick={onToggleOpen}
-                inert={!expanded}
-                aria-label={pinned ? t.collapseNav : t.expandNav}
-                aria-expanded={pinned}
-                title={pinned ? t.collapseNav : t.expandNav}
-                className={`absolute top-0 end-0 flex size-10 items-center justify-center rounded-md text-fg-icon transition-[opacity,background-color] duration-200 hover:bg-bg-muted ${
-                  expanded ? 'opacity-100' : 'opacity-0'
-                }`}
-              >
-                <PanelLeft size={20} strokeWidth={1.6} className="rtl:-scale-x-100" />
-              </button>
+          {/* Top bar: Wordmark/Logo + explicit toggle button always visible */}
+          <div
+            className={`flex shrink-0 items-center pt-4 pb-2 ${
+              expanded ? 'justify-between px-3.5' : 'flex-col gap-2.5 px-2'
+            }`}
+          >
+            {expanded ? (
+              <Wordmark height={34} />
+            ) : (
+              <div className="flex size-10 items-center justify-center">
+                <Logo size={26} />
+              </div>
             )}
+            <button
+              type="button"
+              onClick={handleToggle}
+              aria-label={expanded ? t.collapseNav : t.expandNav}
+              aria-expanded={expanded}
+              title={expanded ? t.collapseNav : t.expandNav}
+              className="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-fg-icon transition-colors duration-150 hover:bg-bg-muted hover:text-fg active:scale-[0.96]"
+            >
+              {expanded ? (
+                <PanelLeftClose size={19} strokeWidth={1.6} className="rtl:-scale-x-100" />
+              ) : (
+                <PanelLeftOpen size={19} strokeWidth={1.6} className="rtl:-scale-x-100" />
+              )}
+            </button>
           </div>
 
-          <div className="mt-8 flex flex-col gap-2">
+          {/* Primary mode navigation */}
+          <div className={`mt-4 flex flex-col gap-1 ${expanded ? 'px-3' : 'px-2.5'}`}>
             {MODES.map((key) => {
               const Icon = MODE_ICONS[key]
               const current = !showHistory && mode === key
@@ -248,87 +305,97 @@ export function Sidebar({
                 <button
                   key={key}
                   type="button"
-                  onClick={() => onChooseMode(key)}
+                  onClick={() => {
+                    onChooseMode(key)
+                    closeOverlay()
+                  }}
                   aria-current={current ? 'page' : undefined}
                   title={expanded ? undefined : t.modeTitles[key]}
-                  className={item(current)}
+                  className={navItemClass(current)}
                 >
-                  <span aria-hidden className={surface(current)} />
-                  <Icon size={20} strokeWidth={1.6} className="relative shrink-0" />
-                  <span className={label}>{t.modes[key]}</span>
+                  <Icon size={19} strokeWidth={current ? 1.9 : 1.6} className="shrink-0" />
+                  {expanded && <span className="truncate">{t.modes[key]}</span>}
                 </button>
               )
             })}
           </div>
 
-          <div className="mt-6 flex min-h-0 flex-1 flex-col gap-1">
+          {/* History section + scrollable recent list */}
+          <div className={`mt-4 flex min-h-0 flex-1 flex-col gap-1.5 border-t border-border/70 pt-4 ${expanded ? 'px-3' : 'px-2.5'}`}>
             <button
               type="button"
-              onClick={onOpenHistory}
+              onClick={() => {
+                onOpenHistory()
+                closeOverlay()
+              }}
               aria-current={showHistory ? 'page' : undefined}
               title={expanded ? undefined : t.history}
-              className={item(showHistory)}
+              className={navItemClass(showHistory)}
             >
-              <span aria-hidden className={surface(showHistory)} />
-              <History size={20} strokeWidth={1.6} className="relative shrink-0" />
-              <span className={label}>{t.history}</span>
+              <History size={19} strokeWidth={showHistory ? 1.9 : 1.6} className="shrink-0" />
+              {expanded && <span className="truncate">{t.history}</span>}
             </button>
-            {history.length > 0 && (
-              <div
-                inert={!expanded}
-                className={`min-h-0 overflow-y-auto transition-opacity duration-200 ${expanded ? 'opacity-100' : 'opacity-0'}`}
-              >
-                <RecentList entries={history} lang={lang} activeResult={activeResult} onOpen={onOpenEntry} />
+
+            {expanded && history.length > 0 && (
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1">
+                <RecentList
+                  entries={history}
+                  lang={lang}
+                  activeResult={activeResult}
+                  onOpen={(entry) => {
+                    onOpenEntry(entry)
+                    closeOverlay()
+                  }}
+                />
               </div>
             )}
           </div>
 
-          {/* Open, the switch lies along the bottom; in the rail it stands up, centred on the icons */}
-          <div className="relative mt-4 h-20 shrink-0">
-            <div
-              inert={!expanded}
-              className={`absolute bottom-0 start-0 transition-opacity duration-200 ${expanded ? 'opacity-100' : 'opacity-0'}`}
-            >
-              <LangSwitch lang={lang} onToggle={onToggleLang} />
-            </div>
-            <div
-              inert={expanded}
-              className={`absolute bottom-0 -start-[5px] transition-opacity duration-200 ${expanded ? 'opacity-0' : 'opacity-100'}`}
-            >
-              <LangSwitch lang={lang} onToggle={onToggleLang} vertical />
-            </div>
+          {/* Footer controls: LangSwitch + ThemeToggle */}
+          <div
+            className={`mt-auto shrink-0 border-t border-border/70 py-3 ${
+              expanded ? 'flex items-center justify-between gap-2 px-3.5' : 'flex flex-col items-center gap-2 px-2'
+            }`}
+          >
+            <LangSwitch lang={lang} onToggle={onToggleLang} vertical={!expanded} />
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} lang={lang} />
           </div>
-        </div>
-      </nav>
-    </div>
+        </nav>
+      </div>
+    </>
   )
 }
 
 export function MobileHeader({
   lang,
+  theme,
   title,
   onOpenMenu,
   onToggleLang,
+  onToggleTheme,
 }: {
   lang: Lang
+  theme: Theme
   title: string
   onOpenMenu: () => void
   onToggleLang: () => void
+  onToggleTheme: () => void
 }) {
   const t = COPY[lang]
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 bg-bg px-4 md:hidden">
+    <header className="flex h-15 shrink-0 items-center gap-2.5 border-b border-border/70 bg-bg/90 px-3.5 backdrop-blur-sm md:hidden">
       <button
         type="button"
         onClick={onOpenMenu}
         aria-label={t.openMenu}
         aria-haspopup="dialog"
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-bg-segment text-fg active:bg-bg-active"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-bg-subtle text-fg transition-colors active:bg-bg-active"
       >
-        <TextAlignStart size={20} strokeWidth={1.8} />
+        <TextAlignStart size={19} strokeWidth={1.8} />
       </button>
       <span className="min-w-0 flex-1 truncate text-center text-[15px] font-medium">{title}</span>
-      <LangSwitch lang={lang} onToggle={onToggleLang} shape="pill" />
+      <ThemeToggle theme={theme} onToggle={onToggleTheme} lang={lang} shape="pill" />
+      <LangSwitch lang={lang} onToggle={onToggleLang} shape="pill" size="sm" />
     </header>
   )
 }
@@ -351,12 +418,12 @@ export function MobileNav({
   if (index >= 0 && index !== last) setLast(index)
   const step = (lang === 'ar' ? -100 : 100) * last
   return (
-    <nav aria-label={t.modeGroup} className="shrink-0 px-4 pt-1 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
-      <div className="relative grid grid-cols-3 rounded-full bg-bg-subtle p-1.5 shadow-[0_0_0_1px_var(--color-bg-muted)]">
+    <nav aria-label={t.modeGroup} className="shrink-0 bg-bg/90 px-4 pt-1.5 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-sm md:hidden">
+      <div className="relative grid grid-cols-3 rounded-full border border-border bg-bg-subtle p-1">
         <span
           aria-hidden
           style={{ transform: `translateX(${step}%)` }}
-          className={`absolute inset-y-1.5 start-1.5 w-[calc((100%_-_12px)/3)] rounded-full bg-primary-tint transition-[transform,opacity] duration-[380ms] ease-[var(--ease-atelier)] ${
+          className={`absolute inset-y-1 start-1 w-[calc((100%_-_8px)/3)] rounded-full bg-primary-tint transition-[transform,opacity] duration-300 ease-[var(--ease-atelier)] ${
             index >= 0 ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -369,12 +436,12 @@ export function MobileNav({
               type="button"
               onClick={() => onChooseMode(key)}
               aria-current={current ? 'page' : undefined}
-              className={`relative flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-medium transition-[color,scale] duration-200 active:scale-[0.96] ${
+              className={`relative flex h-12 flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-medium transition-[color,scale] duration-200 active:scale-[0.96] ${
                 current ? 'text-primary' : 'text-fg-muted'
               }`}
             >
               <Icon
-                size={22}
+                size={20}
                 strokeWidth={current ? 1.9 : 1.6}
                 className={`transition-transform duration-300 ease-[var(--ease-atelier)] ${current ? '-translate-y-px' : ''}`}
               />
@@ -387,38 +454,46 @@ export function MobileNav({
   )
 }
 
-/** The phone history: recent tasks, a search over them, and a new task. */
+/** The phone drawer: modes, recent tasks, search over them, theme switch, and new task. */
 export function HistoryDrawer({
   lang,
+  theme,
+  mode,
+  showHistory,
   history,
   activeResult,
+  onChooseMode,
   onOpenEntry,
   onOpenHistory,
   onOpenPassage,
   onNewTask,
+  onToggleTheme,
   onClose,
 }: {
   lang: Lang
+  theme: Theme
+  mode: Mode
+  showHistory: boolean
   history: HistoryEntry[]
   activeResult: unknown
+  onChooseMode: (mode: Mode) => void
   onOpenEntry: (entry: HistoryEntry) => void
   onOpenHistory: () => void
   onOpenPassage: (passageId: string) => void
   onNewTask: () => void
+  onToggleTheme: () => void
   onClose: () => void
 }) {
   const t = COPY[lang]
   const [query, setQuery] = useState('')
   const panel = useRef<HTMLDivElement>(null)
   const needle = query.trim().toLowerCase()
-  // A pasted passage ID opens the passage, as in the history page.
   const isId = PASSAGE_ID_RE.test(query.trim())
   const shown =
     needle && !isId
       ? history.filter((e) => `${e.title} ${e.instruction ?? ''}`.toLowerCase().includes(needle))
       : history
 
-  // Closing plays the slide out first, then unmounts.
   const [leaving, setLeaving] = useState(false)
   const close = useCallback(() => {
     setLeaving(true)
@@ -432,7 +507,6 @@ export function HistoryDrawer({
     return () => window.removeEventListener('keydown', onKey)
   }, [close])
 
-  // Moving to another screen happens at once, behind the drawer as it leaves.
   const then = (action: () => void) => () => {
     action()
     close()
@@ -443,7 +517,7 @@ export function HistoryDrawer({
       <div
         aria-hidden
         onClick={close}
-        className={`absolute inset-0 bg-[rgb(26_28_27/0.42)] ${
+        className={`absolute inset-0 bg-scrim ${
           leaving ? 'animate-[fade-out_200ms_ease-in_forwards]' : 'animate-[fade_220ms_ease-out]'
         }`}
       />
@@ -453,27 +527,62 @@ export function HistoryDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t.menu}
-        className={`absolute inset-y-0 start-0 flex w-[min(300px,82vw)] flex-col rounded-e-[28px] bg-bg pt-[max(32px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] outline-none ${
+        className={`absolute inset-y-0 start-0 flex w-[min(308px,85vw)] flex-col rounded-e-2xl border-e border-border bg-bg-subtle pt-[max(20px,env(safe-area-inset-top))] pb-[max(18px,env(safe-area-inset-bottom))] shadow-pop outline-none ${
           leaving
             ? 'ltr:animate-[drawer-ltr-out_200ms_ease-in_forwards] rtl:animate-[drawer-rtl-out_200ms_ease-in_forwards]'
-            : 'ltr:animate-[drawer-ltr_320ms_var(--ease-atelier)] rtl:animate-[drawer-rtl_320ms_var(--ease-atelier)]'
+            : 'ltr:animate-[drawer-ltr_300ms_var(--ease-atelier)] rtl:animate-[drawer-rtl_300ms_var(--ease-atelier)]'
         }`}
       >
-        <div className="px-6">
-          <Wordmark height={40} />
+        <div className="flex items-center justify-between gap-2 px-4 pb-3">
+          <Wordmark height={34} />
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} lang={lang} />
+            <button
+              type="button"
+              onClick={close}
+              aria-label={t.closePanel}
+              className="flex size-9 items-center justify-center rounded-[10px] text-fg-icon hover:bg-bg-muted hover:text-fg"
+            >
+              <X size={19} strokeWidth={1.7} />
+            </button>
+          </div>
         </div>
+
+        {/* Mode shortcuts inside drawer */}
+        <div className="flex flex-col gap-1 border-b border-border/70 px-3 pb-3">
+          {MODES.map((key) => {
+            const Icon = MODE_ICONS[key]
+            const current = !showHistory && mode === key
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={then(() => onChooseMode(key))}
+                aria-current={current ? 'page' : undefined}
+                className={`flex h-10 items-center gap-3 rounded-[10px] px-3 text-start text-[14.5px] font-medium transition-colors ${
+                  current ? 'bg-primary-tint text-primary' : 'text-fg-muted hover:bg-bg-muted hover:text-fg'
+                }`}
+              >
+                <Icon size={18} strokeWidth={current ? 1.9 : 1.6} className="shrink-0" />
+                <span>{t.modes[key]}</span>
+              </button>
+            )
+          })}
+        </div>
+
         <button
           type="button"
           onClick={then(onOpenHistory)}
-          className="mx-6 mt-9 mb-2 self-start text-[15px] font-semibold text-fg-muted/70 hover:text-fg"
+          className="mx-4 mt-4 mb-2 self-start text-[13.5px] font-semibold text-fg-muted hover:text-fg"
         >
           {t.history}
         </button>
+
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3">
           {history.length === 0 ? (
-            <p className="px-3 text-small text-fg-muted">{t.historyEmptyBody}</p>
+            <p className="px-2 text-small text-fg-muted">{t.historyEmptyBody}</p>
           ) : shown.length === 0 ? (
-            <p className="px-3 text-small text-fg-muted">{t.historyNoMatch}</p>
+            <p className="px-2 text-small text-fg-muted">{t.historyNoMatch}</p>
           ) : (
             <RecentList
               entries={shown}
@@ -484,15 +593,16 @@ export function HistoryDrawer({
             />
           )}
         </div>
+
         <form
           onSubmit={(event) => {
             event.preventDefault()
             if (isId) then(() => onOpenPassage(query.trim()))()
           }}
-          className="flex items-center gap-2 px-4 pt-3"
+          className="flex items-center gap-2 border-t border-border/70 px-3.5 pt-3"
         >
-          <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[14px] border border-border bg-bg-subtle px-3.5 focus-within:border-border-strong">
-            <Search size={20} strokeWidth={1.6} className="shrink-0 text-fg-muted" />
+          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[12px] border border-border bg-bg-elevated px-3 focus-within:border-primary-border">
+            <Search size={18} strokeWidth={1.6} className="shrink-0 text-fg-muted" />
             <span className="sr-only">{t.historySearchLabel}</span>
             <input
               value={query}
@@ -500,7 +610,7 @@ export function HistoryDrawer({
               dir={isId ? 'ltr' : query ? 'auto' : undefined}
               enterKeyHint={isId ? 'go' : 'search'}
               placeholder={t.search}
-              className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-fg-muted"
+              className="min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-muted"
             />
             {isId && (
               <button type="submit" className="shrink-0 text-small font-medium text-primary">
@@ -513,9 +623,9 @@ export function HistoryDrawer({
             onClick={then(onNewTask)}
             aria-label={t.newTask}
             title={t.newTask}
-            className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-primary text-white active:bg-primary-hover"
+            className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-primary-bg text-on-primary transition-colors hover:bg-primary-bg-hover active:scale-[0.97]"
           >
-            <SquarePen size={20} strokeWidth={1.7} />
+            <SquarePen size={19} strokeWidth={1.7} />
           </button>
         </form>
       </div>

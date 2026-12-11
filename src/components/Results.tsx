@@ -84,7 +84,7 @@ function FindingRow({
               {finding.rule}
             </p>
             {finding.fix && (
-              <div className="mt-2 rounded-lg border border-border bg-bg-subtle px-3 py-2">
+              <div className="mt-2 rounded-xl border border-border bg-bg-elevated/95 px-3.5 py-2.5 shadow-card">
                 <p
                   className="mb-1 text-caption font-medium text-fg-muted"
                   lang={lang}
