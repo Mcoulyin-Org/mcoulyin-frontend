@@ -1,6 +1,14 @@
 // Small shared pieces: the logo, citation markers, placeholder tokens, finding tags, spinner.
 
-import type { ReactNode } from 'react'
+import { Check, Copy } from 'lucide-react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react'
 import type { FindingStatus, Language } from '../api/types'
 import { APP_NAME } from '../config'
 import { formatCitation, shortCitation, type Source } from '../lib/citations'
@@ -160,4 +168,168 @@ const PLACEHOLDER = /(\[[^\][\n]{2,80}\])/g
 export function WithPlaceholders({ text }: { text: string }) {
   const parts = text.split(PLACEHOLDER)
   return <>{parts.map((part, i) => (i % 2 ? <PlaceholderToken key={i}>{part}</PlaceholderToken> : part))}</>
+}
+
+/** Copy text to the clipboard with a brief confirmation state. */
+export function CopyButton({
+  text,
+  label,
+  copiedLabel,
+  compact = false,
+  className = '',
+  onCopied,
+}: {
+  text: string
+  label: string
+  copiedLabel: string
+  compact?: boolean
+  className?: string
+  onCopied?: () => void
+}) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+    }
+  }, [])
+
+  const handleCopy = async (event: ReactMouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation()
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const area = document.createElement('textarea')
+      area.value = text
+      area.setAttribute('readonly', '')
+      area.style.position = 'fixed'
+      area.style.opacity = '0'
+      document.body.appendChild(area)
+      area.select()
+      document.execCommand('copy')
+      document.body.removeChild(area)
+    }
+    setCopied(true)
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => {
+      setCopied(false)
+      onCopied?.()
+    }, 1500)
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      aria-label={copied ? copiedLabel : label}
+      title={copied ? copiedLabel : label}
+      className={`inline-flex items-center gap-1.5 rounded-md text-[12px] font-medium transition-colors duration-150 active:scale-[0.95] ${
+        compact ? 'size-6 justify-center' : 'h-7 px-2'
+      } ${copied ? 'text-primary' : 'text-fg-muted hover:bg-bg-muted hover:text-fg'} ${className}`}
+    >
+      {copied ? (
+        <Check size={compact ? 12 : 14} strokeWidth={2} />
+      ) : (
+        <Copy size={compact ? 12 : 14} strokeWidth={1.7} />
+      )}
+      {!compact && <span>{copied ? copiedLabel : label}</span>}
+    </button>
+  )
+}
+
+const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/
+
+/**
+ * Sent user message bubble: hovering on desktop or holding (~380ms) reveals a small copy icon
+ * just outside the bottom edge of the bubble (bottom-right for Latin text, bottom-left for Arabic).
+ */
+export function UserMessageBubble({
+  copyText,
+  copyLabel,
+  copiedLabel,
+  className = '',
+  children,
+}: {
+  copyText?: string
+  copyLabel: string
+  copiedLabel: string
+  className?: string
+  children: ReactNode
+}) {
+  const [revealed, setRevealed] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const holdTimer = useRef<number | null>(null)
+  const startPos = useRef<{ x: number; y: number } | null>(null)
+  const isArabic = !!copyText && ARABIC_RE.test(copyText)
+
+  const clearHold = () => {
+    if (holdTimer.current !== null) {
+      window.clearTimeout(holdTimer.current)
+      holdTimer.current = null
+    }
+    startPos.current = null
+  }
+
+  useEffect(() => clearHold, [])
+
+  useEffect(() => {
+    if (!revealed) return
+    const onOutside = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setRevealed(false)
+      }
+    }
+    document.addEventListener('pointerdown', onOutside)
+    return () => document.removeEventListener('pointerdown', onOutside)
+  }, [revealed])
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!copyText) return
+    startPos.current = { x: event.clientX, y: event.clientY }
+    holdTimer.current = window.setTimeout(() => {
+      setRevealed(true)
+      holdTimer.current = null
+    }, 380)
+  }
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!startPos.current) return
+    if (Math.hypot(event.clientX - startPos.current.x, event.clientY - startPos.current.y) > 10) {
+      clearHold()
+    }
+  }
+
+  return (
+    <div ref={containerRef} className={`group/bubble flex flex-col ${className}`}>
+      <div
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={clearHold}
+        onPointerCancel={clearHold}
+        className="rounded-2xl border border-border bg-bg-elevated px-4 py-3 text-body whitespace-pre-wrap shadow-card"
+      >
+        {children}
+      </div>
+      {copyText && (
+        <div
+          className={`mt-1 flex transition-[opacity,transform] duration-150 ease-[var(--ease-atelier)] ${
+            isArabic ? 'ltr:justify-start rtl:justify-end' : 'ltr:justify-end rtl:justify-start'
+          } ${
+            revealed
+              ? 'pointer-events-auto translate-y-0 opacity-100'
+              : 'pointer-events-none -translate-y-0.5 opacity-0 group-focus-within/bubble:pointer-events-auto group-focus-within/bubble:translate-y-0 group-focus-within/bubble:opacity-100 md:group-hover/bubble:pointer-events-auto md:group-hover/bubble:translate-y-0 md:group-hover/bubble:opacity-100'
+          }`}
+        >
+          <CopyButton
+            text={copyText}
+            label={copyLabel}
+            copiedLabel={copiedLabel}
+            compact
+            onCopied={() => setRevealed(false)}
+          />
+        </div>
+      )}
+    </div>
+  )
 }
