@@ -190,6 +190,18 @@ const fr = {
   search: 'Rechercher',
   darkMode: 'Mode sombre',
   lightMode: 'Mode clair',
+  newChat: 'Nouvelle discussion',
+  dateGroups: {
+    today: 'Aujourd’hui',
+    yesterday: 'Hier',
+    week: '7 derniers jours',
+    older: 'Plus ancien',
+  },
+  rename: 'Renommer',
+  deleteChat: 'Supprimer',
+  cancel: 'Annuler',
+  save: 'Enregistrer',
+  messageCount: (n: number) => `${n} message${n > 1 ? 's' : ''}`,
 }
 
 type Copy = typeof fr
@@ -376,6 +388,18 @@ const ar: Copy = {
   search: 'بحث',
   darkMode: 'الوضع الداكن',
   lightMode: 'الوضع الفاتح',
+  newChat: 'محادثة جديدة',
+  dateGroups: {
+    today: 'اليوم',
+    yesterday: 'أمس',
+    week: 'آخر 7 أيام',
+    older: 'أقدم',
+  },
+  rename: 'إعادة التسمية',
+  deleteChat: 'حذف',
+  cancel: 'إلغاء',
+  save: 'حفظ',
+  messageCount: (n: number) => arPlural(n, 'رسالة واحدة', 'رسالتان', 'رسائل', 'رسالة'),
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

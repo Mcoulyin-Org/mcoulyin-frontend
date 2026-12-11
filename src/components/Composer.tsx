@@ -15,6 +15,7 @@ export function Composer({
   draft,
   setDraft,
   placeholder,
+  allowTextOnly = false,
 }: {
   mode: Mode
   lang: Lang
@@ -24,6 +25,7 @@ export function Composer({
   draft: string
   setDraft: (text: string) => void
   placeholder?: string
+  allowTextOnly?: boolean
 }) {
   const t = COPY[lang]
   const [file, setFile] = useState<File | null>(null)
@@ -39,7 +41,7 @@ export function Composer({
   }
 
   const text = draft.trim()
-  const ready = mode === 'document' ? !!file : !!text
+  const ready = mode === 'document' ? (allowTextOnly ? !!file || !!text : !!file) : !!text
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault()
@@ -131,7 +133,7 @@ export function Composer({
             type="submit"
             disabled={!ready}
             aria-label={t.send}
-            title={mode === 'document' && !file ? t.fileRequired : t.send}
+            title={mode === 'document' && !file && !allowTextOnly ? t.fileRequired : t.send}
             className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-bg text-on-primary transition-colors duration-150 hover:bg-primary-bg-hover active:scale-[0.97] disabled:bg-bg-muted disabled:text-fg-muted"
           >
             <ArrowUp size={18} strokeWidth={1.8} />

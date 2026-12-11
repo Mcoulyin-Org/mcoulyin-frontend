@@ -21,17 +21,33 @@ import { APP_NAME } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
 import { formatRefs, segment, sourceList, type Source } from './lib/citations'
 import { finalDetail, orderFindings } from './lib/result'
-import { addToHistory, historyInput, loadHistory, type HistoryEntry } from './lib/history'
+import {
+  deleteConversation,
+  loadConversations,
+  renameConversation,
+  saveTurn,
+  turnInput,
+  type Conversation,
+} from './lib/history'
 import { runningStep } from './lib/steps'
 import { useIsPhone } from './lib/media'
 import { useSidebarOpen } from './lib/sidebar'
 import { useTheme } from './lib/theme'
 
 interface Run {
+  id: string
   input: TaskInput
   steps: TraceStep[]
   result: TaskResult | null
   error: Error | null
+}
+
+function makeRunId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+function makeChatId() {
+  return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 /** Under 1024px the side panel is an overlay, so it only opens on its own where it has room. */
@@ -53,17 +69,21 @@ function citedTexts(result: TaskResult): string[] {
 export default function App() {
   const [lang, setLang] = useState<Lang>('fr')
   const [mode, setMode] = useState<Mode>('question')
-  const [run, setRun] = useState<Run | null>(null)
+  const [runs, setRuns] = useState<Run[]>([])
+  const [activeChatId, setActiveChatId] = useState<string | null>(null)
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [panelOpen, setPanelOpen] = useState(panelHasRoom)
   const [openId, setOpenId] = useState<string | null>(null)
   const [lookupOpen, setLookupOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
-  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
+  const [history, setHistory] = useState<Conversation[]>(loadConversations)
   const [sidebarOpen, toggleSidebar] = useSidebarOpen()
   const [theme, toggleTheme] = useTheme()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const controller = useRef<AbortController | null>(null)
+  const activeChatIdRef = useRef<string | null>(null)
+  const threadEndRef = useRef<HTMLDivElement>(null)
   const phone = useIsPhone()
   const t = COPY[lang]
 
@@ -85,46 +105,74 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const running = !!run && !run.result && !run.error
+  const latestRun = runs.length ? runs[runs.length - 1] : null
+  const activeRun = (selectedRunId ? runs.find((r) => r.id === selectedRunId) : null) ?? latestRun
+  const hasRuns = runs.length > 0
+  const running = runs.some((r) => !r.result && !r.error)
   // Empty states (C1-Home, S-FR-CheckEmpty) have no side panel: it opens with a task or a lookup.
   // Drafting shows its steps in the conversation column, so its panel opens only for a source.
   const drafting = mode === 'brief'
-  const hasPanel = !showHistory && (drafting ? !!openId : !!run || !!openId)
-  const checkStart = mode === 'document' && !run
-  const home = mode === 'question' && !run
+  const hasPanel = !showHistory && (drafting ? !!openId : hasRuns || !!openId)
+  const checkStart = mode === 'document' && !hasRuns
+  const home = mode === 'question' && !hasRuns
 
-  const start = async (input: TaskInput) => {
+  useEffect(() => {
+    threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [runs.length])
+
+  const start = async (input: TaskInput, replaceRunId?: string) => {
     controller.current?.abort()
     const abort = new AbortController()
     controller.current = abort
+    const runId = replaceRunId ?? makeRunId()
+    const chatId = activeChatIdRef.current ?? makeChatId()
+    activeChatIdRef.current = chatId
+    setActiveChatId(chatId)
+    const nextRun: Run = { id: runId, input, steps: [], result: null, error: null }
     setOpenId(null)
     setPanelOpen(panelHasRoom())
-    setMode(input.kind)
-    setRun({ input, steps: [], result: null, error: null })
+    setSelectedRunId(runId)
+    if (!hasRuns) setMode(input.kind)
+    setRuns((prev) =>
+      replaceRunId ? prev.map((r) => (r.id === replaceRunId ? nextRun : r)) : [...prev, nextRun],
+    )
     try {
       const result = await runTask(
         input,
-        (step) => setRun((r) => (r && r.input === input ? { ...r, steps: [...r.steps, step] } : r)),
+        (step) =>
+          setRuns((prev) => prev.map((r) => (r.id === runId ? { ...r, steps: [...r.steps, step] } : r))),
         abort.signal,
       )
-      setRun((r) => (r && r.input === input ? { ...r, steps: result.trace.steps, result } : r))
-      setHistory((entries) => addToHistory(input, result, entries))
+      setRuns((prev) =>
+        prev.map((r) => (r.id === runId ? { ...r, steps: result.trace.steps, result } : r)),
+      )
+      setHistory((entries) => saveTurn(chatId, runId, input, result, entries).conversations)
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
-      setRun((r) => (r && r.input === input ? { ...r, error: e as Error } : r))
+      setRuns((prev) => prev.map((r) => (r.id === runId ? { ...r, error: e as Error } : r)))
     }
   }
 
   const stop = () => {
     controller.current?.abort() // the API cancels the task when the stream closes
-    setRun(null)
+    setRuns((prev) => {
+      const remaining = prev.filter((r) => r.result || r.error)
+      if (remaining.length === 0) {
+        activeChatIdRef.current = null
+        setActiveChatId(null)
+      }
+      return remaining
+    })
   }
 
   // "+" always lands on the empty home screen, whatever mode or task was open.
   const newTask = () => {
     setShowHistory(false)
     controller.current?.abort()
-    setRun(null)
+    activeChatIdRef.current = null
+    setActiveChatId(null)
+    setRuns([])
+    setSelectedRunId(null)
     setOpenId(null)
     setDraft('')
     setMode('question')
@@ -144,42 +192,74 @@ export default function App() {
     setShowHistory(true)
   }
 
-  /** Shows a stored task as it ended, in its mode, with its sources. */
-  const reopen = (entry: HistoryEntry) => {
+  /** Shows a stored conversation with all its turns and sources. */
+  const reopen = (conv: Conversation) => {
     controller.current?.abort()
     setShowHistory(false)
-    setMode(entry.kind === 'question' ? 'question' : entry.kind)
+    setMode(conv.kind)
     setOpenId(null)
     setPanelOpen(panelHasRoom())
-    setRun({ input: historyInput(entry), steps: entry.result.trace.steps, result: entry.result, error: null })
+    activeChatIdRef.current = conv.id
+    setActiveChatId(conv.id)
+    const restored: Run[] = conv.turns.map((turn) => ({
+      id: turn.id,
+      input: turnInput(turn),
+      steps: turn.result.trace.steps,
+      result: turn.result,
+      error: null,
+    }))
+    setSelectedRunId(restored[restored.length - 1]?.id ?? null)
+    setRuns(restored)
+  }
+
+  const handleRename = (chatId: string, title: string) => {
+    setHistory((entries) => renameConversation(chatId, title, entries))
+  }
+
+  const handleDelete = (chatId: string) => {
+    setHistory((entries) => deleteConversation(chatId, entries))
+    if (activeChatIdRef.current === chatId) newTask()
   }
 
   // Number the sources once per result, in reading order, for the markers and the pager.
-  const { numbering, sources } = useMemo(() => {
-    const numbering = new Map<string, number>()
-    if (!run?.result) return { numbering, sources: [] as Source[] }
-    const { citations, passages } = run.result.record
-    for (const text of citedTexts(run.result)) segment(text, citations, passages, numbering)
-    return { numbering, sources: sourceList(numbering, citations, passages) }
-  }, [run?.result])
+  const citeDataByRun = useMemo(() => {
+    const map = new Map<string, { numbering: Map<string, number>; sources: Source[] }>()
+    for (const r of runs) {
+      const numbering = new Map<string, number>()
+      if (!r.result) {
+        map.set(r.id, { numbering, sources: [] })
+        continue
+      }
+      const { citations, passages } = r.result.record
+      for (const text of citedTexts(r.result)) segment(text, citations, passages, numbering)
+      map.set(r.id, { numbering, sources: sourceList(numbering, citations, passages) })
+    }
+    return map
+  }, [runs])
 
-  const openSource = (source: Source) => {
+  const openSourceForRun = (runId: string, source: Source) => {
     if (!source.passageId) return
+    setSelectedRunId(runId)
     setOpenId(source.passageId)
     setPanelOpen(true)
   }
 
-  const ctx: CiteContext | null = run?.result
-    ? {
-        citations: run.result.record.citations,
-        passages: run.result.record.passages,
-        numbering,
-        activeId: openId,
-        onOpen: openSource,
-        label: t.source,
-        language: run.result.trace.language,
-      }
-    : null
+  const getCtx = (r: Run): CiteContext | null => {
+    if (!r.result) return null
+    const data = citeDataByRun.get(r.id)
+    return {
+      citations: r.result.record.citations,
+      passages: r.result.record.passages,
+      numbering: data?.numbering ?? new Map<string, number>(),
+      activeId: openId,
+      onOpen: (source) => openSourceForRun(r.id, source),
+      label: t.source,
+      language: r.result.trace.language,
+    }
+  }
+
+  const activeSources = activeRun ? (citeDataByRun.get(activeRun.id)?.sources ?? []) : []
+  const activeRunning = !!activeRun && !activeRun.result && !activeRun.error
 
   const openPassage = (id: string) => {
     setShowHistory(false)
@@ -194,7 +274,7 @@ export default function App() {
     setLookupOpen(false)
   }
 
-  const screenKey = showHistory ? 'history' : `${mode}-${run ? 'task' : 'start'}`
+  const screenKey = showHistory ? 'history' : `${mode}-${hasRuns ? 'task' : 'start'}`
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
 
@@ -218,10 +298,13 @@ export default function App() {
         mode={mode}
         showHistory={showHistory}
         history={history}
-        activeResult={run?.result}
+        activeChatId={activeChatId}
         onChooseMode={chooseMode}
+        onNewTask={newTask}
         onOpenHistory={openHistory}
         onOpenEntry={reopen}
+        onRenameEntry={handleRename}
+        onDeleteEntry={handleDelete}
         onToggleLang={toggleLang}
         onToggleTheme={toggleTheme}
       />
@@ -234,20 +317,22 @@ export default function App() {
               entries={history}
               lang={lang}
               onOpen={reopen}
+              onRename={handleRename}
+              onDelete={handleDelete}
               onOpenPassage={openPassage}
               onNewTask={newTask}
             />
           ) : drafting ? (
             <DraftWorkspace
-              run={run}
+              runs={runs}
               lang={lang}
-              ctx={ctx}
+              getCtx={getCtx}
               running={running}
               draft={draft}
               setDraft={setDraft}
               onSubmit={start}
               onStop={stop}
-              onRetry={() => run && start(run.input)}
+              onRetry={(r) => start(r.input, r.id)}
               onOpenPassage={(id) => {
                 setOpenId(id)
                 setPanelOpen(true)
@@ -300,15 +385,28 @@ export default function App() {
                 <div
                   className={`mx-auto w-full px-4 py-5 md:px-6 md:py-7 ${checkStart ? 'max-w-[688px]' : 'max-w-[720px]'}`}
                 >
-                  {run ? (
-                    <Thread
-                      run={run}
-                      lang={lang}
-                      ctx={ctx}
-                      sourceCount={sources.length}
-                      onRetry={() => start(run.input)}
-                      onOpenSheet={() => (!openId && sources[0] ? openSource(sources[0]) : setPanelOpen(true))}
-                    />
+                  {hasRuns ? (
+                    <div className="space-y-8">
+                      {runs.map((r) => {
+                        const runSources = citeDataByRun.get(r.id)?.sources ?? []
+                        return (
+                          <Thread
+                            key={r.id}
+                            run={r}
+                            lang={lang}
+                            ctx={getCtx(r)}
+                            sourceCount={runSources.length}
+                            onRetry={() => start(r.input, r.id)}
+                            onOpenSheet={() => {
+                              setSelectedRunId(r.id)
+                              if (runSources[0]) openSourceForRun(r.id, runSources[0])
+                              else setPanelOpen(true)
+                            }}
+                          />
+                        )
+                      })}
+                      <div ref={threadEndRef} />
+                    </div>
                   ) : (
                     <CheckStart lang={lang} onSubmit={start} />
                   )}
@@ -325,9 +423,10 @@ export default function App() {
                     onStop={stop}
                     draft={draft}
                     setDraft={setDraft}
+                    allowTextOnly={hasRuns}
                     placeholder={
-                      run?.result && mode === 'question'
-                        ? run.result.trace.outcome === 'answered'
+                      latestRun?.result
+                        ? latestRun.result.trace.outcome === 'answered'
                           ? t.followUp
                           : t.askAnother
                         : undefined
@@ -350,8 +449,8 @@ export default function App() {
             sheet={
               phone
                 ? {
-                    title: drafting || !run ? t.source : t.sheetTitle,
-                    onClose: () => (drafting || !run ? setOpenId(null) : setPanelOpen(false)),
+                    title: drafting || !activeRun ? t.source : t.sheetTitle,
+                    onClose: () => (drafting || !activeRun ? setOpenId(null) : setPanelOpen(false)),
                   }
                 : undefined
             }
@@ -359,10 +458,14 @@ export default function App() {
             {!drafting && (
               <Section
                 title={t.progress}
-                meta={run ? t.stepsMeta(run.steps.length, run.result ? run.steps.length : run.steps.length + 1) : null}
+                meta={
+                  activeRun
+                    ? t.stepsMeta(activeRun.steps.length, activeRun.result ? activeRun.steps.length : activeRun.steps.length + 1)
+                    : null
+                }
               >
-                {run ? (
-                  <ProgressSteps steps={run.steps} running={running} kind={run.input.kind} lang={lang} />
+                {activeRun ? (
+                  <ProgressSteps steps={activeRun.steps} running={activeRunning} kind={activeRun.input.kind} lang={lang} />
                 ) : (
                   <p className="text-small text-fg-muted">—</p>
                 )}
@@ -370,12 +473,12 @@ export default function App() {
             )}
             <SourceSection
               key={lang}
-              sources={sources}
+              sources={activeSources}
               passageId={openId}
               onSelect={setOpenId}
               lang={lang}
-              emptyTitle={run?.result?.trace.outcome === 'refused' ? t.noSourceRefused : undefined}
-              emptyNote={running ? t.sourcesSoon : undefined}
+              emptyTitle={activeRun?.result?.trace.outcome === 'refused' ? t.noSourceRefused : undefined}
+              emptyNote={activeRunning ? t.sourcesSoon : undefined}
             />
           </SidePanel>
         )}
@@ -388,9 +491,11 @@ export default function App() {
           mode={mode}
           showHistory={showHistory}
           history={history}
-          activeResult={run?.result}
+          activeChatId={activeChatId}
           onChooseMode={chooseMode}
           onOpenEntry={reopen}
+          onRenameEntry={handleRename}
+          onDeleteEntry={handleDelete}
           onOpenHistory={openHistory}
           onOpenPassage={openPassage}
           onNewTask={newTask}
