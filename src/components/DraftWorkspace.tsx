@@ -67,7 +67,7 @@ export function DraftWorkspace({
             <Conversation run={run} lang={lang} ctx={ctx} running={running} onRetry={onRetry} />
           ) : (
             <div className="flex flex-col gap-3.5 pt-10">
-              <h2 className="text-[22px] leading-[30px] font-medium tracking-[-0.01em] rtl:tracking-normal">
+              <h2 className="text-[22px] leading-[30px] font-medium tracking-[-0.01em] rtl:leading-[38px] rtl:tracking-normal">
                 {t.draftHeading}
               </h2>
               <p className="text-body text-fg-muted">{t.draftIntro}</p>
@@ -77,7 +77,7 @@ export function DraftWorkspace({
                     key={text}
                     type="button"
                     onClick={() => setDraft(text)}
-                    className="rounded-md border border-border-strong bg-bg px-3.5 py-2.5 text-start text-[14px] leading-5 font-medium hover:bg-bg-subtle"
+                    className="rounded-md border border-border-strong bg-bg px-3.5 py-2.5 text-start text-[14px] leading-5 font-medium hover:bg-bg-subtle rtl:leading-6"
                   >
                     {text}
                   </button>
@@ -237,7 +237,21 @@ function Editor({
     <>
       <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-bg px-7">
         <h2 className="min-w-0 truncate text-[15px] font-medium">
-          {draft?.doc_type ? t.draftTitle(draft.doc_type) : t.draftPane}
+          {draft?.doc_type ? (
+            lang === language ? (
+              t.draftTitle(draft.doc_type)
+            ) : (
+              <>
+                <bdi lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+                  {draft.doc_type}
+                </bdi>
+                {' — '}
+                {t.draftPane.toLowerCase()}
+              </>
+            )
+          ) : (
+            t.draftPane
+          )}
         </h2>
         <button
           type="button"
@@ -253,7 +267,11 @@ function Editor({
         <dl className="flex flex-col gap-0.5 px-7 pt-4 pb-2">
           {draft?.doc_type && (
             <PropertyRow label={t.propType}>
-              <Tag>{draft.doc_type}</Tag>
+              <Tag>
+                <bdi lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+                  {draft.doc_type}
+                </bdi>
+              </Tag>
             </PropertyRow>
           )}
           <PropertyRow label={t.propLanguage}>

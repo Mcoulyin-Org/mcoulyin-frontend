@@ -147,9 +147,21 @@ body {
     line-height: var(--t-law-quote-lh);
   }
   .law:lang(fr),
-  .law-body:lang(fr) {
+  .law-body:lang(fr),
+  .law-title:lang(fr) {
     direction: ltr;
     unicode-bidi: isolate;
+  }
+  .law-title {
+    font-family: var(--font-law);
+    font-size: 13.5px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  .law-title:lang(ar) {
+    font-family: 'Noto Naskh Arabic', 'Noto Serif', serif;
+    font-size: 15px;
+    line-height: 26px;
   }
   .law:lang(ar) {
     font-family: 'Noto Naskh Arabic', 'Noto Serif', serif;
@@ -165,6 +177,9 @@ body {
     font-family: 'Noto Naskh Arabic', 'Noto Serif', serif;
     font-size: 17px;
     line-height: 34px;
+  }
+  .law-body:lang(ar) h2 {
+    line-height: 40px;
   }
   /* Keep Arabic placeholders shaped cleanly while LTR passage IDs stay pure mono */
   .font-mono:lang(ar):not([dir='ltr']) {
