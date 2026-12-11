@@ -35,6 +35,7 @@ const fr = {
   progress: 'Progression',
   stepsMeta: (done: number, total: number) => `${done} sur ${total} étapes`,
   source: 'Source',
+  sources: 'Sources',
   noSourceYet: 'Pas encore de source',
   properties: 'Propriétés',
   passageTab: 'Passage',
@@ -243,6 +244,7 @@ const ar: Copy = {
   stepsMeta: (done: number, total: number) =>
     `${done} من أصل ${arPlural(total, 'خطوة واحدة', 'خطوتين', 'خطوات', 'خطوة')}`,
   source: 'المصدر',
+  sources: 'المصادر',
   noSourceYet: 'لا يوجد مصدر بعد',
   properties: 'الخصائص',
   passageTab: 'المقطع',
