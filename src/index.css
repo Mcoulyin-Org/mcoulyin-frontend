@@ -91,10 +91,6 @@
     font-style: normal;
   }
 
-  bdi {
-    unicode-bidi: isolate;
-  }
-
   /* Kept in @layer base so inputs with `outline-none` use their container's focus border (Design.md §8.2) */
   :focus-visible {
     outline: 2px solid var(--color-primary);
@@ -152,6 +148,7 @@ body {
   }
   .law:lang(fr),
   .law-body:lang(fr) {
+    direction: ltr;
     unicode-bidi: isolate;
   }
   .law:lang(ar) {

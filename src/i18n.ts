@@ -155,10 +155,12 @@ const fr = {
 
 type Copy = typeof fr
 
-function arPlural(n: number, one: string, two: string, few: string, many: string): string {
+function arPlural(n: number, one: string, two: string, few: string, many: string, zero = `0 ${few}`): string {
+  if (n === 0) return zero
   if (n === 1) return one
   if (n === 2) return two
-  if (n >= 3 && n <= 10) return `${n} ${few}`
+  const mod = n % 100
+  if (mod >= 3 && mod <= 10) return `${n} ${few}`
   return `${n} ${many}`
 }
 
@@ -185,7 +187,8 @@ const ar: Copy = {
   refusedHeader: 'سؤال خارج نطاق المجموعة',
   fallbackHeader: 'الخدمة غير متاحة',
   progress: 'سير العمل',
-  stepsMeta: (done: number, total: number) => `${done} من ${arPlural(total, 'خطوة واحدة', 'خطوتين', 'خطوات', 'خطوة')}`,
+  stepsMeta: (done: number, total: number) =>
+    `${done} من أصل ${arPlural(total, 'خطوة واحدة', 'خطوتين', 'خطوات', 'خطوة')}`,
   source: 'المصدر',
   noSourceYet: 'لا يوجد مصدر بعد',
   properties: 'الخصائص',
@@ -204,9 +207,8 @@ const ar: Copy = {
   joIssue: (n: number, date: string, page: number) => `الجريدة الرسمية عدد ${n} · ${date} · صفحة ${page}`,
   findings: { contradicted: 'غير مطابق', missing: 'بند ناقص', satisfied: 'مطابق' },
   satisfiedCount: (n: number) =>
-    n === 0 ? 'لا توجد شروط مستوفاة' : arPlural(n, 'شرط واحد مستوفى', 'شرطان مستوفيان', 'شروط مستوفاة', 'شرطاً مستوفى'),
-  issuesSummary: (n: number) =>
-    n === 0 ? 'لم يُعثر على أي خلل' : arPlural(n, 'خلل واحد', 'خللان', 'اختلالات', 'خللاً'),
+    arPlural(n, 'شرط واحد مستوفى', 'شرطان مستوفيان', 'شروط مستوفاة', 'شرطاً مستوفى', 'لا توجد شروط مستوفاة'),
+  issuesSummary: (n: number) => arPlural(n, 'خلل واحد', 'خللان', 'اختلالات', 'خللاً', 'لم يُعثر على أي خلل'),
   proposedText: 'النص المقترح',
   clauseQuote: 'بند الوثيقة',
   rule: 'القاعدة',
@@ -261,7 +263,8 @@ const ar: Copy = {
   propObligations: 'الالتزامات',
   propToFill: 'للاستكمال',
   obligationsCovered: (n: number, total: number) => `${n} من ${total} مستوفاة`,
-  placeholderCount: (n: number) => arPlural(n, 'حقل محجوز واحد', 'حقلان محجوزان', 'حقول محجوزة', 'حقلاً محجوزاً'),
+  placeholderCount: (n: number) =>
+    arPlural(n, 'حقل محجوز واحد', 'حقلان محجوزان', 'حقول محجوزة', 'حقلاً محجوزاً', 'لا توجد حقول محجوزة'),
   seeList: 'عرض القائمة',
   covered: 'مستوفى',
   noObligations: 'لا تتضمن المسودة قائمة التزامات.',
