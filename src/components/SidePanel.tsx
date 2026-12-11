@@ -401,11 +401,13 @@ export function SidePanel({
   onClose,
   closeLabel,
   sheet,
+  dismiss,
 }: {
   children: ReactNode
   onClose?: () => void
   closeLabel?: string
   sheet?: { title: string; onClose: () => void }
+  dismiss?: () => void
 }) {
   useEffect(() => {
     if (!sheet) return
@@ -449,26 +451,39 @@ export function SidePanel({
     )
   }
 
+  // From 768px to 1023px the panel floats over the page with a scrim; from 1024px it sits beside it.
+  const close = onClose ?? dismiss
   return (
-    <aside
-      role="complementary"
-      className="hidden w-[380px] shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle md:flex"
-    >
-      {onClose && (
-        <div className="flex h-14 shrink-0 items-center justify-end border-b border-border px-3">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            title={closeLabel}
-            className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
-          >
-            <X size={18} strokeWidth={1.6} />
-          </button>
-        </div>
+    <>
+      {close && (
+        <div
+          aria-hidden
+          onClick={close}
+          className="fixed inset-0 z-30 hidden bg-[rgb(26_28_27/0.18)] md:block lg:hidden"
+        />
       )}
-      {children}
-    </aside>
+      <aside
+        role="complementary"
+        className="hidden shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle md:flex max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-40 max-lg:w-[380px] max-lg:shadow-pop lg:w-[380px]"
+      >
+        {close && (
+          <div
+            className={`flex h-14 shrink-0 items-center justify-end border-b border-border px-3 ${onClose ? '' : 'lg:hidden'}`}
+          >
+            <button
+              type="button"
+              onClick={close}
+              aria-label={closeLabel}
+              title={closeLabel}
+              className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+            >
+              <X size={18} strokeWidth={1.6} />
+            </button>
+          </div>
+        )}
+        {children}
+      </aside>
+    </>
   )
 }
 

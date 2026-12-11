@@ -322,16 +322,16 @@ Plain, precise and modest. Say what the JO says and where. Say clearly what it d
 |---|---|---|
 | Composer placeholder | Que prévoit le droit algérien sur… | ماذا ينص القانون الجزائري بشأن… |
 | Home greeting | Bonsoir. Posez une question, déposez un document ou décrivez ce qu'il faut rédiger. | مساء الخير. اطرح سؤالاً أو أودِع وثيقة أو صِف ما تريد صياغته. |
-| Grounded status | Réponse fondée sur 2 articles · vérifiée | إجابة مُسندة إلى مادتين · تم التحقق |
-| Partial coverage | Le recueil ne traite pas [N] ; cette partie n'est pas couverte. | لا تتناول المجموعة [N]؛ هذا الجزء غير مشمول. |
-| Refused | Cette question sort du recueil (Journal officiel, 2020 → 30/11/2026). | هذا السؤال خارج نطاق المجموعة (الجريدة الرسمية، 2020 ← 30/11/2026). |
+| Grounded status | Réponse fondée sur 2 articles · vérifiée | إجابة مستندة إلى مادتين · تم التحقق |
+| Partial coverage | Le recueil ne traite pas [N] ; cette partie n'est pas couverte. | لا تتناول المدونة [N]؛ هذا الجزء غير مشمول. |
+| Refused | Cette question sort du recueil (Journal officiel, 2020 → 30/11/2026). | هذا السؤال خارج نطاق المدونة (الجريدة الرسمية، 2020 ← 30/11/2026). |
 | Disclaimer | Qanun informe, il ne remplace pas un avocat. | يقدّم Qanun معلومات ولا يُغني عن استشارة محامٍ. |
 | Open source | Ouvrir la page du JO | فتح صفحة الجريدة الرسمية |
 | Copy ID | Copier l'ID | نسخ المعرّف |
 | Non-compliant | Non conforme | غير مطابق |
 | Missing clause | Clause manquante | بند ناقص |
 | Upload | Déposez un PDF ou un fichier Word | أودِع ملف PDF أو Word |
-| Step (search) | Chercher dans le recueil | البحث في المجموعة |
+| Step (search) | Chercher dans le recueil | البحث في المدونة |
 | Step (verify) | Vérifier chaque citation | التحقق من كل إحالة |
 | Placeholder | [DATE DE DÉBUT] | [تاريخ البدء] |
 | Unknown ID | Aucun passage avec cet identifiant. | لا يوجد مقطع بهذا المعرّف. |

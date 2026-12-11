@@ -33,6 +33,9 @@ interface Run {
 
 const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
 
+/** Under 1024px the side panel is an overlay, so it only opens on its own where it has room. */
+const panelHasRoom = () => window.matchMedia('(min-width: 1024px)').matches
+
 /** Every text that carries citations, so markers are numbered once, in reading order. */
 function citedTexts(result: TaskResult): string[] {
   if (result.trace.task_kind === 'document') {
@@ -51,7 +54,7 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('question')
   const [run, setRun] = useState<Run | null>(null)
   const [draft, setDraft] = useState('')
-  const [panelOpen, setPanelOpen] = useState(true)
+  const [panelOpen, setPanelOpen] = useState(panelHasRoom)
   const [openId, setOpenId] = useState<string | null>(null)
   const [lookupOpen, setLookupOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
@@ -91,7 +94,8 @@ export default function App() {
     const abort = new AbortController()
     controller.current = abort
     setOpenId(null)
-    setPanelOpen(!phone)
+    setPanelOpen(panelHasRoom())
+    setMode(input.kind)
     setRun({ input, steps: [], result: null, error: null })
     try {
       const result = await runTask(
@@ -112,12 +116,14 @@ export default function App() {
     setRun(null)
   }
 
+  // "+" always lands on the empty home screen, whatever mode or task was open.
   const newTask = () => {
     setShowHistory(false)
     controller.current?.abort()
     setRun(null)
     setOpenId(null)
     setDraft('')
+    setMode('question')
   }
 
   const toggleLang = () => setLang(lang === 'fr' ? 'ar' : 'fr')
@@ -140,7 +146,7 @@ export default function App() {
     setShowHistory(false)
     setMode(entry.kind === 'question' ? 'question' : entry.kind)
     setOpenId(null)
-    setPanelOpen(!phone)
+    setPanelOpen(panelHasRoom())
     setRun({ input: historyInput(entry), steps: entry.result.trace.steps, result: entry.result, error: null })
   }
 
@@ -203,7 +209,7 @@ export default function App() {
           onClick={newTask}
           aria-label={t.newTask}
           title={t.newTask}
-          className="mt-[18px] mb-2.5 flex size-10 items-center justify-center rounded-md border border-border bg-bg text-fg-icon hover:bg-bg-muted"
+          className="flex size-10 items-center justify-center rounded-md border border-border bg-bg text-fg-icon hover:bg-bg-muted md:mt-[18px] md:mb-2.5"
         >
           <Plus size={18} strokeWidth={1.7} />
         </button>
@@ -237,7 +243,7 @@ export default function App() {
         >
           <History size={20} strokeWidth={1.6} />
         </button>
-        <div className="flex-1" />
+        <div className="hidden flex-1 md:block" />
         <button
           type="button"
           onClick={toggleLang}
@@ -361,6 +367,7 @@ export default function App() {
           <SidePanel
             onClose={drafting ? () => setOpenId(null) : undefined}
             closeLabel={t.closePanel}
+            dismiss={() => setPanelOpen(false)}
             sheet={
               phone
                 ? {
