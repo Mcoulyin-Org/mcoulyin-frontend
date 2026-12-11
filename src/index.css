@@ -244,46 +244,6 @@ body {
   }
 }
 
-/* Splash, the side bar's reveal played once. Nothing moves until the first frame is painted
-   ([data-splash='play']); before that only the plain background shows.
-   0–600 ms the mark settles in; 600–1500 ms the name fades in and its edge opens to the right, the
-   mark staying put (the letters start at 26% of the wordmark); held until 2250 ms; then 550 ms out. */
-.splash[data-splash='wait'] .splash-mark {
-  opacity: 0;
-}
-.splash[data-splash='play'] {
-  animation: splash-out 550ms cubic-bezier(0.4, 0, 1, 1) 2250ms forwards;
-}
-.splash[data-splash='play'] .splash-mark {
-  animation: splash-mark 600ms var(--ease-atelier) both;
-}
-.splash[data-splash='play'] .splash-reveal {
-  animation: splash-reveal 900ms var(--ease-atelier) 600ms both;
-}
-.splash[data-splash='play'] .splash-reveal svg > g:nth-of-type(2) {
-  animation: fade 700ms ease-out 650ms both;
-}
-@keyframes splash-mark {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-}
-@keyframes splash-reveal {
-  from {
-    clip-path: inset(0 74% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes splash-out {
-  to {
-    opacity: 0;
-    transform: scale(1.015);
-  }
-}
-
 /* A new screen settles in: a short fade and a 6px rise, once, when the screen changes */
 @keyframes enter {
   from {
