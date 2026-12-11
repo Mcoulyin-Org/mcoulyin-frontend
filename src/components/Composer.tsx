@@ -4,9 +4,7 @@ import { ArrowUp, FileText, Square, Upload, X } from 'lucide-react'
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { TaskInput } from '../api/types'
 import { COPY, type Lang, type Mode } from '../i18n'
-
-const MAX_BYTES = 20 * 1024 * 1024
-const ACCEPT = '.pdf,.doc,.docx,.txt,.md'
+import { ACCEPT, fileProblem } from '../lib/files'
 
 export function Composer({
   mode,
@@ -16,6 +14,7 @@ export function Composer({
   onStop,
   draft,
   setDraft,
+  placeholder,
 }: {
   mode: Mode
   lang: Lang
@@ -24,6 +23,7 @@ export function Composer({
   onStop: () => void
   draft: string
   setDraft: (text: string) => void
+  placeholder?: string
 }) {
   const t = COPY[lang]
   const [file, setFile] = useState<File | null>(null)
@@ -32,9 +32,8 @@ export function Composer({
 
   const choose = (picked: File | undefined) => {
     if (!picked) return
-    const ext = picked.name.slice(picked.name.lastIndexOf('.')).toLowerCase()
-    if (!ACCEPT.split(',').includes(ext)) return setFileError(t.badFormat)
-    if (picked.size > MAX_BYTES) return setFileError(t.tooLarge)
+    const problem = fileProblem(picked)
+    if (problem) return setFileError(t[problem])
     setFileError(null)
     setFile(picked)
   }
@@ -114,8 +113,8 @@ export function Composer({
           onKeyDown={onKey}
           dir={draft ? 'auto' : undefined}
           rows={mode === 'brief' ? 3 : 1}
-          placeholder={t.placeholder[mode]}
-          aria-label={t.placeholder[mode]}
+          placeholder={placeholder ?? t.placeholder[mode]}
+          aria-label={placeholder ?? t.placeholder[mode]}
           className="max-h-[160px] min-h-[24px] flex-1 resize-none bg-transparent text-[15.5px] leading-6 outline-none placeholder:text-fg-muted"
         />
         {running ? (

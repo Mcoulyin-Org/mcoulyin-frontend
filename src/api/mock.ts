@@ -232,7 +232,7 @@ const DRAFT: Script = {
   steps: [
     { kind: 'plan', title: 'Plan: contrat de travail à durée déterminée', detail: { doc_type: DRAFT_RESULT.doc_type, parties: ['employeur', 'salarié'], facts: ['durée demandée : 4 ans'], missing: DRAFT_RESULT.missing, queries: ['durée maximale CDD', "période d'essai"], error: null } },
     { kind: 'search', title: "Search the rules: durée maximale CDD, période d'essai", detail: { hits: [] }, passages: ['f2025090.dex-25-9002.art3.0', 'f2025090.loi-25-9001.art12bis.0'] },
-    { kind: 'plan', title: 'Checklist: 3 requirement(s)', detail: { requirements: [], error: null } },
+    { kind: 'plan', title: 'Checklist: 3 requirement(s)', detail: { requirements: FINDINGS.map((f) => ({ id: f.requirement, text: f.rule, passages: f.passages })), error: null } },
     { kind: 'draft', title: 'Draft: 1180 chars, 3 passage(s) cited', detail: { chars: 1180, labels: ['S1', 'S2', 'S3'], error: null } },
     { kind: 'check', title: 'Check 3 requirement(s): self-check', detail: { findings: [], error: null } },
     { kind: 'verify', title: 'Verify: all 4 sourced sentence(s) supported', detail: { checked: 4, dropped: [], error: null } },
@@ -347,7 +347,7 @@ const DRAFT_AR: Script = {
   steps: [
     { kind: 'plan', title: 'Plan: عقد عمل محدد المدة', detail: { doc_type: DRAFT_RESULT_AR.doc_type, parties: ['المستخدم', 'العامل'], facts: ['المدة المطلوبة: 4 سنوات'], missing: DRAFT_RESULT_AR.missing, queries: ['المدة القصوى لعقد العمل محدد المدة', 'فترة التجربة'], error: null } },
     { kind: 'search', title: 'Search the rules: المدة القصوى، فترة التجربة', detail: { hits: [] }, passages: ['a2025090.dex-25-9002.art3.0', 'a2025090.loi-25-9001.art12bis.0'] },
-    { kind: 'plan', title: 'Checklist: 3 requirement(s)', detail: { requirements: [], error: null } },
+    { kind: 'plan', title: 'Checklist: 3 requirement(s)', detail: { requirements: FINDINGS_AR.map((f) => ({ id: f.requirement, text: f.rule, passages: f.passages })), error: null } },
     { kind: 'draft', title: 'Draft: 680 chars, 3 passage(s) cited', detail: { chars: 680, labels: ['S1', 'S2', 'S3'], error: null } },
     { kind: 'check', title: 'Check 3 requirement(s): self-check', detail: { findings: [], error: null } },
     { kind: 'verify', title: 'Verify: all 4 sourced sentence(s) supported', detail: { checked: 4, dropped: [], error: null } },

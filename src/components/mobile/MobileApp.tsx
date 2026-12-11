@@ -28,6 +28,7 @@ import {
 import { APP_NAME } from '../../config'
 import { COPY, type Lang, type Mode } from '../../i18n'
 import { formatRefs, segment, sourceList, type Source } from '../../lib/citations'
+import { ACCEPT, fileProblem } from '../../lib/files'
 import { finalDetail } from '../../lib/result'
 import { CitedMarkdown, CitedText, type CiteContext } from '../CitedText'
 import { AnswerBody, FindingsBody } from '../Results'
@@ -43,8 +44,6 @@ interface MobileRun {
 }
 
 const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
-const MAX_BYTES = 20 * 1024 * 1024
-const ACCEPT = '.pdf,.doc,.docx,.txt,.md'
 
 function citedTexts(result: TaskResult): string[] {
   if (result.trace.task_kind === 'document') {
@@ -571,9 +570,8 @@ function MobileCheckUpload({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
 
   const choose = (picked: File | undefined) => {
     if (!picked) return
-    const ext = picked.name.slice(picked.name.lastIndexOf('.')).toLowerCase()
-    if (!ACCEPT.split(',').includes(ext)) return setFileError(t.badFormat)
-    if (picked.size > MAX_BYTES) return setFileError(t.tooLarge)
+    const problem = fileProblem(picked)
+    if (problem) return setFileError(t[problem])
     setFileError(null)
     setFile(picked)
   }
