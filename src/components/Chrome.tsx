@@ -363,13 +363,20 @@ export function Sidebar({
               expanded ? 'justify-between px-3.5' : 'flex-col gap-2.5 px-2'
             }`}
           >
-            {expanded ? (
-              <Wordmark height={34} />
-            ) : (
-              <div className="flex size-10 items-center justify-center">
-                <Logo size={26} />
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                onNewTask()
+                closeOverlay()
+              }}
+              aria-label={t.goHome}
+              title={t.goHome}
+              className={`flex shrink-0 items-center justify-center rounded-[10px] transition-opacity duration-150 hover:opacity-80 active:scale-[0.97] ${
+                expanded ? '' : 'size-10 hover:bg-bg-muted'
+              }`}
+            >
+              {expanded ? <Wordmark height={34} /> : <Logo size={26} />}
+            </button>
             <button
               type="button"
               onClick={handleToggle}
@@ -652,7 +659,15 @@ export function HistoryDrawer({
         }`}
       >
         <div className="flex items-center justify-between gap-2 px-4 pb-3">
-          <Wordmark height={34} />
+          <button
+            type="button"
+            onClick={then(onNewTask)}
+            aria-label={t.goHome}
+            title={t.goHome}
+            className="flex shrink-0 items-center rounded-[10px] transition-opacity duration-150 hover:opacity-80 active:scale-[0.97]"
+          >
+            <Wordmark height={34} />
+          </button>
           <div className="flex items-center gap-1.5">
             <ThemeToggle theme={theme} onToggle={onToggleTheme} lang={lang} />
             <button
