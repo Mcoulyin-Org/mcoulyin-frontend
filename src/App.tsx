@@ -1,6 +1,6 @@
 // The app shell (Design.md §7.1): rail · main (home, header, thread, composer) · side panel.
 
-import { FileCheck, MessageSquare, PanelRight, Pencil, Plus, Search } from 'lucide-react'
+import { FileCheck, History, MessageSquare, PanelRight, Pencil, Plus, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { runTask } from './api/client'
 import {
@@ -16,6 +16,7 @@ import { ProgressSteps, Section, SidePanel, SourceSection } from './components/S
 import { CheckStart } from './components/CheckStart'
 import { Composer } from './components/Composer'
 import { DraftWorkspace } from './components/DraftWorkspace'
+import { HistoryPage } from './components/HistoryPage'
 import { Home } from './components/Home'
 import { TaskError } from './components/TaskError'
 import { LookupDialog } from './components/LookupDialog'
@@ -24,6 +25,7 @@ import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
 import { formatRefs, segment, sourceList, type Source } from './lib/citations'
 import { finalDetail, orderFindings } from './lib/result'
+import { addToHistory, historyInput, loadHistory, type HistoryEntry } from './lib/history'
 import { runningStep } from './lib/steps'
 
 interface Run {
@@ -56,6 +58,8 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(true)
   const [openId, setOpenId] = useState<string | null>(null)
   const [lookupOpen, setLookupOpen] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
+  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
   const controller = useRef<AbortController | null>(null)
   const t = COPY[lang]
 
@@ -81,7 +85,7 @@ export default function App() {
   // Empty states (C1-Home, S-FR-CheckEmpty) have no side panel: it opens with a task or a lookup.
   // Drafting shows its steps in the conversation column, so its panel opens only for a source.
   const drafting = mode === 'brief'
-  const hasPanel = drafting ? !!openId : !!run || !!openId
+  const hasPanel = !showHistory && (drafting ? !!openId : !!run || !!openId)
   const checkStart = mode === 'document' && !run
   const home = mode === 'question' && !run
 
@@ -99,6 +103,7 @@ export default function App() {
         abort.signal,
       )
       setRun((r) => (r && r.input === input ? { ...r, steps: result.trace.steps, result } : r))
+      setHistory((entries) => addToHistory(input, result, entries))
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
       setRun((r) => (r && r.input === input ? { ...r, error: e as Error } : r))
@@ -111,6 +116,7 @@ export default function App() {
   }
 
   const newTask = () => {
+    setShowHistory(false)
     controller.current?.abort()
     setRun(null)
     setOpenId(null)
@@ -121,7 +127,24 @@ export default function App() {
 
   const chooseMode = (next: Mode) => {
     if (next !== mode) newTask()
+    setShowHistory(false)
     setMode(next)
+  }
+
+  const openHistory = () => {
+    controller.current?.abort()
+    setOpenId(null)
+    setShowHistory(true)
+  }
+
+  /** Shows a stored task as it ended, in its mode, with its sources. */
+  const reopen = (entry: HistoryEntry) => {
+    controller.current?.abort()
+    setShowHistory(false)
+    setMode(entry.kind === 'question' ? 'question' : entry.kind)
+    setOpenId(null)
+    setPanelOpen(true)
+    setRun({ input: historyInput(entry), steps: entry.result.trace.steps, result: entry.result, error: null })
   }
 
   // Number the sources once per result, in reading order, for the markers and the pager.
@@ -152,6 +175,7 @@ export default function App() {
     : null
 
   const openPassage = (id: string) => {
+    setShowHistory(false)
     setOpenId(id)
     setPanelOpen(true)
     setLookupOpen(false)
@@ -184,17 +208,29 @@ export default function App() {
               key={key}
               type="button"
               onClick={() => chooseMode(key)}
-              aria-current={mode === key ? 'page' : undefined}
+              aria-current={!showHistory && mode === key ? 'page' : undefined}
               aria-label={t.modeTitles[key]}
               title={t.modeTitles[key]}
               className={`flex size-10 items-center justify-center rounded-md text-fg-icon ${
-                mode === key ? 'bg-bg-active' : 'hover:bg-bg-muted'
+                !showHistory && mode === key ? 'bg-bg-active' : 'hover:bg-bg-muted'
               }`}
             >
               <Icon size={20} strokeWidth={1.6} />
             </button>
           )
         })}
+        <button
+          type="button"
+          onClick={openHistory}
+          aria-current={showHistory ? 'page' : undefined}
+          aria-label={t.history}
+          title={t.history}
+          className={`flex size-10 items-center justify-center rounded-md text-fg-icon ${
+            showHistory ? 'bg-bg-active' : 'hover:bg-bg-muted'
+          }`}
+        >
+          <History size={20} strokeWidth={1.6} />
+        </button>
         <div className="flex-1" />
         <button
           type="button"
@@ -207,7 +243,15 @@ export default function App() {
         </button>
       </nav>
 
-      {drafting ? (
+      {showHistory ? (
+        <HistoryPage
+          entries={history}
+          lang={lang}
+          onOpen={reopen}
+          onOpenPassage={openPassage}
+          onNewTask={newTask}
+        />
+      ) : drafting ? (
         <DraftWorkspace
           run={run}
           lang={lang}

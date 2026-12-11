@@ -162,6 +162,23 @@ const fr = {
   refusedNoSources: 'Aucune source n’est citée pour une réponse refusée.',
   followUp: 'Poser une question de suite…',
   askAnother: 'Poser une autre question…',
+  history: 'Historique',
+  historySearch: 'Rechercher une tâche, ou coller un ID de passage',
+  historySearchLabel: 'Rechercher',
+  historyFilter: 'Type de tâche',
+  historyAll: 'Tout',
+  historyKinds: { question: 'Questions', document: 'Vérifications', brief: 'Rédactions' } as Record<
+    'question' | 'document' | 'brief',
+    string
+  >,
+  historyAnswered: { question: 'Réponse', document: 'Rapport', brief: 'Brouillon' } as Record<
+    'question' | 'document' | 'brief',
+    string
+  >,
+  historyEmptyTitle: 'Aucune tâche pour l’instant',
+  historyEmptyBody: 'Vos questions, vérifications et brouillons apparaîtront ici.',
+  historyNoMatch: 'Aucune tâche ne correspond à cette recherche.',
+  historyIdHint: 'Appuyez sur Entrée pour ouvrir ce passage.',
 }
 
 type Copy = typeof fr
@@ -323,6 +340,17 @@ const ar: Copy = {
   refusedNoSources: 'لا يُستشهد بأي مصدر في إجابة مرفوضة.',
   followUp: 'اطرح سؤال متابعة…',
   askAnother: 'اطرح سؤالاً آخر…',
+  history: 'السجل',
+  historySearch: 'ابحث عن مهمة، أو الصق معرّف مقطع',
+  historySearchLabel: 'بحث',
+  historyFilter: 'نوع المهمة',
+  historyAll: 'الكل',
+  historyKinds: { question: 'الأسئلة', document: 'التدقيقات', brief: 'المسودات' },
+  historyAnswered: { question: 'إجابة', document: 'تقرير', brief: 'مسودة' },
+  historyEmptyTitle: 'لا توجد مهام بعد',
+  historyEmptyBody: 'ستظهر هنا أسئلتك وتدقيقاتك ومسوداتك.',
+  historyNoMatch: 'لا توجد مهمة تطابق هذا البحث.',
+  historyIdHint: 'اضغط Enter لفتح هذا المقطع.',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }
