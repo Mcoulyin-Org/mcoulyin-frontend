@@ -3,6 +3,7 @@
 import { Fragment } from 'react'
 import type { Citation } from '../api/types'
 import { segment, type Source } from '../lib/citations'
+import { isList, listItems } from '../lib/markdown'
 import { CitationMarker, WithPlaceholders } from './ui'
 
 export interface CiteContext {
@@ -57,12 +58,12 @@ export function CitedMarkdown({ text, ctx }: { text: string; ctx: CiteContext })
               <CitedText text={block.slice(3)} ctx={ctx} />
             </h3>
           )
-        if (/^[-*] /m.test(block))
+        if (isList(block))
           return (
             <ul key={i} className="mb-3 list-disc ps-6">
-              {block.split('\n').map((line, j) => (
+              {listItems(block).map((item, j) => (
                 <li key={j}>
-                  <CitedText text={line.replace(/^[-*] /, '')} ctx={ctx} />
+                  <CitedText text={item} ctx={ctx} />
                 </li>
               ))}
             </ul>

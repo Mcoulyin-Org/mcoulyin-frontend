@@ -5,17 +5,28 @@ import type { Finding, TaskResult } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { finalDetail } from '../lib/result'
 import { CitedText, type CiteContext } from './CitedText'
+import { isList, listItems } from '../lib/markdown'
 import { FindingTag, WithPlaceholders } from './ui'
 
 export function AnswerBody({ result, ctx }: { result: TaskResult; ctx: CiteContext }) {
   const paragraphs = result.record.answer.split(/\n{2,}/).filter((p) => p.trim())
   return (
     <div className="text-body-lg" lang={result.trace.language} dir={result.trace.language === 'ar' ? 'rtl' : 'ltr'}>
-      {paragraphs.map((p, i) => (
-        <p key={i} className="mb-3.5 last:mb-0">
-          <CitedText text={p} ctx={ctx} />
-        </p>
-      ))}
+      {paragraphs.map((p, i) =>
+        isList(p) ? (
+          <ul key={i} className="mb-3.5 list-disc space-y-1 ps-6 last:mb-0">
+            {listItems(p).map((item, j) => (
+              <li key={j}>
+                <CitedText text={item} ctx={ctx} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i} className="mb-3.5 last:mb-0">
+            <CitedText text={p} ctx={ctx} />
+          </p>
+        ),
+      )}
     </div>
   )
 }
