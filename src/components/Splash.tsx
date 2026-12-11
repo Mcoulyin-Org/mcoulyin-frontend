@@ -40,10 +40,13 @@ export function Splash({ theme }: { theme: Theme }) {
     <div
       aria-hidden
       style={{ transitionDuration: `${FADE}ms` }}
-      className={`pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-bg px-4 transition-opacity ease-in ${
+      className={`bg-grid pointer-events-none fixed inset-0 z-[60] flex items-center justify-center px-4 transition-opacity ease-in ${
         phase === 'out' ? 'opacity-0' : 'opacity-100'
       }`}
     >
+      {/* Light video has a #ffffff backdrop (removed via mix-blend-multiply); dark video has a
+          #181a1a backdrop, which contrast-[1.3] crushes to pure #000000 so mix-blend-lighten
+          blends it seamlessly into our dark green #0a110e theme with zero visible frame. */}
       <video
         ref={video}
         src={dark ? VIDEO_DARK : VIDEO_LIGHT}
@@ -55,7 +58,7 @@ export function Splash({ theme }: { theme: Theme }) {
         onEnded={() => setPhase('out')}
         onError={() => setPhase('out')}
         className={`aspect-video w-full max-w-[760px] object-contain ${
-          dark ? 'mix-blend-lighten' : 'mix-blend-multiply brightness-[1.02]'
+          dark ? 'contrast-[1.3] mix-blend-lighten' : 'brightness-[1.02] mix-blend-multiply'
         }`}
       />
     </div>
