@@ -6,17 +6,28 @@ import { COPY, type Lang } from '../i18n'
 import { formatRefs } from '../lib/citations'
 import { finalDetail, orderFindings } from '../lib/result'
 import { CitedText, type CiteContext } from './CitedText'
+import { isList, listItems, plainText } from '../lib/markdown'
 import { FindingTag, WithPlaceholders } from './ui'
 
 export function AnswerBody({ result, ctx }: { result: TaskResult; ctx: CiteContext }) {
   const paragraphs = result.record.answer.split(/\n{2,}/).filter((p) => p.trim())
   return (
     <div className="text-body-lg" lang={result.trace.language} dir={result.trace.language === 'ar' ? 'rtl' : 'ltr'}>
-      {paragraphs.map((p, i) => (
-        <p key={i} className="mb-3.5 last:mb-0">
-          <CitedText text={p} ctx={ctx} />
-        </p>
-      ))}
+      {paragraphs.map((p, i) =>
+        isList(p) ? (
+          <ul key={i} className="mb-3.5 list-disc space-y-1 ps-6 last:mb-0">
+            {listItems(p).map((item, j) => (
+              <li key={j}>
+                <CitedText text={item} ctx={ctx} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i} className="mb-3.5 last:mb-0">
+            <CitedText text={p} ctx={ctx} />
+          </p>
+        ),
+      )}
     </div>
   )
 }
@@ -46,7 +57,7 @@ function FindingRow({
         </p>
         {finding.clause && (
           <p className="mt-1 text-caption text-fg-muted">
-            <bdi>{finding.clause.id}</bdi> · {finding.clause.title}
+            <bdi>{finding.clause.id}</bdi> · {plainText(finding.clause.title)}
             {finding.clause.page ? ` · ${t.pageShort} ${finding.clause.page}` : ''}
           </p>
         )}

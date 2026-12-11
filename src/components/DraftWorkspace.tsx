@@ -167,7 +167,7 @@ function Conversation({
           {running && <Spinner />}
           <span>{status}</span>
         </div>
-        <ProgressSteps steps={run.steps} running={running} lang={lang} />
+        <ProgressSteps steps={run.steps} running={running} kind="brief" lang={lang} />
       </div>
 
       {run.error && <TaskError error={run.error} lang={lang} onRetry={onRetry} />}

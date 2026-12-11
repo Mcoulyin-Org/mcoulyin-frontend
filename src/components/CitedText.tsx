@@ -3,6 +3,7 @@
 import { Fragment } from 'react'
 import type { Citation, Language } from '../api/types'
 import { segment, type Source } from '../lib/citations'
+import { isList, listItems } from '../lib/markdown'
 import { CitationMarker, WithPlaceholders } from './ui'
 
 export interface CiteContext {
@@ -17,11 +18,35 @@ export interface CiteContext {
 
 export function CitedText({ text, ctx }: { text: string; ctx: CiteContext }) {
   const parts = segment(text, ctx.citations, ctx.passages, ctx.numbering)
+  // **bold** as the agent writes it; an unpaired ** stays as typed. A bold run can span a citation.
+  const paired = (text.match(/\*\*/g)?.length ?? 0) % 2 === 0
+  const runs = parts.reduce<{ bold: boolean; out: { text: string; bold: boolean }[][] }>(
+    (acc, part) => {
+      const chunks = part.type === 'text' ? (paired ? part.text.split('**') : [part.text]) : []
+      const out = chunks.map((chunk, j) => {
+        if (j > 0) acc.bold = !acc.bold
+        return { text: chunk, bold: acc.bold }
+      })
+      acc.out.push(out)
+      return acc
+    },
+    { bold: false, out: [] },
+  ).out
   return (
     <>
       {parts.map((part, i) =>
         part.type === 'text' ? (
-          <WithPlaceholders key={i} text={part.text} />
+          <Fragment key={i}>
+            {runs[i].map((run, j) =>
+              !run.text ? null : run.bold ? (
+                <strong key={j} className="font-semibold">
+                  <WithPlaceholders text={run.text} />
+                </strong>
+              ) : (
+                <WithPlaceholders key={j} text={run.text} />
+              ),
+            )}
+          </Fragment>
         ) : (
           <Fragment key={i}>
             {part.sources.map((source) => (
@@ -59,12 +84,12 @@ export function CitedMarkdown({ text, ctx }: { text: string; ctx: CiteContext })
               <CitedText text={block.slice(3)} ctx={ctx} />
             </h3>
           )
-        if (/^[-*] /m.test(block))
+        if (isList(block))
           return (
             <ul key={i} className="mb-3 list-disc ps-6">
-              {block.split('\n').map((line, j) => (
+              {listItems(block).map((item, j) => (
                 <li key={j}>
-                  <CitedText text={line.replace(/^[-*] /, '')} ctx={ctx} />
+                  <CitedText text={item} ctx={ctx} />
                 </li>
               ))}
             </ul>

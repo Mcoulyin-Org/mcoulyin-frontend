@@ -3,11 +3,12 @@
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { atPage, gazetteUrl, getPassage } from '../api/client'
-import type { Passage, PassageView, TraceStep } from '../api/types'
+import type { Passage, PassageView, TaskKind, TraceStep } from '../api/types'
 import { USE_MOCK } from '../config'
 import { COPY, formatDate, type Lang } from '../i18n'
 import type { Source } from '../lib/citations'
 import { describeError } from '../lib/errors'
+import { runningStep, stepFact } from '../lib/steps'
 import { Spinner } from './ui'
 
 function Section({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
@@ -34,34 +35,36 @@ function Section({ title, meta, children }: { title: string; meta?: ReactNode; c
 export function ProgressSteps({
   steps,
   running,
+  kind,
   lang,
 }: {
   steps: TraceStep[]
   running: boolean
+  kind: TaskKind
   lang: Lang
 }) {
   const t = COPY[lang]
+  const next = running ? runningStep(kind, steps) : null
   return (
     <ol className="space-y-2" aria-live="polite">
-      {steps.map((step) => (
-        <li key={step.index} className="flex items-start gap-2.5 text-small">
-          <span className="mt-[3px] flex size-3.5 shrink-0 items-center justify-center text-primary">
-            {step.kind === 'error' ? '!' : <Check size={14} strokeWidth={2} />}
-          </span>
-          <span className="min-w-0">
-            <span className="text-fg-muted line-through decoration-fg-muted/40">
+      {steps.map((step) => {
+        const fact = stepFact(step)
+        return (
+          <li key={step.index} className="flex items-start gap-2.5 text-small" title={step.title}>
+            <span className="mt-[3px] flex size-3.5 shrink-0 items-center justify-center text-primary">
+              {step.kind === 'error' ? '!' : <Check size={14} strokeWidth={2} />}
+            </span>
+            <span className="min-w-0 text-fg-muted">
               {t.stepNames[step.kind] ?? step.kind}
+              {fact && ` · ${fact.unit === 'passages' ? t.stepPassages(fact.count) : t.stepClauses(fact.count)}`}
             </span>
-            <span className="block truncate text-caption text-fg-muted" title={step.title}>
-              <bdi dir="ltr">{step.title}</bdi>
-            </span>
-          </span>
-        </li>
-      ))}
+          </li>
+        )
+      })}
       {running && (
         <li className="flex items-center gap-2.5 text-small">
           <Spinner />
-          <span>{t.running}</span>
+          <span>{next ? t.stepNames[next] : t.running}</span>
         </li>
       )}
     </ol>
@@ -165,11 +168,17 @@ export function SourceSection({
   passageId,
   onSelect,
   lang,
+  emptyNote,
+  emptyTitle,
 }: {
   sources: Source[]
   passageId: string | null
   onSelect: (passageId: string) => void
   lang: Lang
+  /** Shown under "Pas encore de source": why the list is empty (still checking, or refused). */
+  emptyNote?: string
+  /** Replaces "Pas encore de source" when no source will come (a refused answer). */
+  emptyTitle?: string
 }) {
   const t = COPY[lang]
   // Loaded results are keyed by ID, so a stale one is never shown while the next one loads.
@@ -233,7 +242,8 @@ export function SourceSection({
     return (
       <Section title={t.source}>
         <div className="rounded-md border border-dashed border-border-strong px-3 py-6 text-center text-small text-fg-muted">
-          {t.noSourceYet}
+          {emptyTitle ?? t.noSourceYet}
+          {emptyNote && <span className="mt-1 block text-caption">{emptyNote}</span>}
         </div>
       </Section>
     )

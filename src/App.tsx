@@ -24,6 +24,7 @@ import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
 import { formatRefs, segment, sourceList, type Source } from './lib/citations'
 import { finalDetail, orderFindings } from './lib/result'
+import { runningStep } from './lib/steps'
 
 interface Run {
   input: TaskInput
@@ -286,6 +287,13 @@ export default function App() {
                 onStop={stop}
                 draft={draft}
                 setDraft={setDraft}
+                placeholder={
+                  run?.result && mode === 'question'
+                    ? run.result.trace.outcome === 'answered'
+                      ? t.followUp
+                      : t.askAnother
+                    : undefined
+                }
               />
             )}
             <p className="mt-2 text-center text-caption text-fg-muted">
@@ -303,7 +311,7 @@ export default function App() {
               meta={run ? t.stepsMeta(run.steps.length, run.result ? run.steps.length : run.steps.length + 1) : null}
             >
               {run ? (
-                <ProgressSteps steps={run.steps} running={running} lang={lang} />
+                <ProgressSteps steps={run.steps} running={running} kind={run.input.kind} lang={lang} />
               ) : (
                 <p className="text-small text-fg-muted">—</p>
               )}
@@ -315,6 +323,8 @@ export default function App() {
             passageId={openId}
             onSelect={setOpenId}
             lang={lang}
+            emptyTitle={run?.result?.trace.outcome === 'refused' ? t.noSourceRefused : undefined}
+            emptyNote={running ? t.sourcesSoon : undefined}
           />
         </SidePanel>
       )}
@@ -341,8 +351,9 @@ function Thread({
   const request = input.kind === 'question' ? input.question : input.kind === 'brief' ? input.brief : input.instruction
   const outcome = result?.trace.outcome
   const articleCount = result ? new Set(result.record.citations.map((c) => `${c.text}|${c.article}`)).size : 0
+  const next = runningStep(input.kind, run.steps)
   const status = !result
-    ? (run.steps.at(-1) ? t.stepNames[run.steps.at(-1)!.kind] : t.running)
+    ? `${next ? t.stepNames[next] : t.running} · ${t.stepsMeta(run.steps.length, run.steps.length + 1)}`
     : outcome === 'refused'
       ? t.refusedHeader
       : outcome === 'fallback' || outcome === 'error'
@@ -370,6 +381,14 @@ function Thread({
           <span>{status}</span>
         </div>
         {run.error && <TaskError error={run.error} lang={lang} onRetry={onRetry} />}
+        {!result && !run.error && (
+          <div className="space-y-3" aria-hidden>
+            {['w-full', 'w-11/12', 'w-2/3'].map((w) => (
+              <div key={w} className={`h-3 animate-pulse rounded bg-bg-muted ${w}`} />
+            ))}
+            <p className="text-caption text-fg-muted">{t.citationsSoon}</p>
+          </div>
+        )}
         {result && ctx && outcome !== 'answered' && (
           <div className="space-y-2">
             <FindingTag status="refused" label={outcome === 'refused' ? t.refusedHeader : t.fallbackHeader} />
@@ -380,6 +399,7 @@ function Thread({
             >
               {result.record.answer}
             </p>
+            {outcome === 'refused' && <p className="text-caption text-fg-muted">{t.refusedNoSources}</p>}
           </div>
         )}
         {result && ctx && outcome === 'answered' && (

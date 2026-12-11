@@ -86,7 +86,7 @@ const fr = {
     check: 'Comparer clause par clause',
     draft: 'Rédiger',
     verify: 'Vérifier chaque citation',
-    answer: 'Réponse',
+    answer: 'Rédiger la réponse',
     error: 'Erreur',
   } as Record<string, string>,
   newCheck: 'Nouvelle vérification',
@@ -154,6 +154,14 @@ const fr = {
   pageShort: 'p.',
   prevSource: 'Source précédente',
   nextSource: 'Source suivante',
+  stepPassages: (n: number) => (n ? `${n} passage${n > 1 ? 's' : ''}` : 'aucun passage pertinent'),
+  stepClauses: (n: number) => `${n} clause${n > 1 ? 's' : ''}`,
+  sourcesSoon: 'Elles apparaissent ici dès qu’elles sont vérifiées.',
+  noSourceRefused: 'Aucune source — la question sort du recueil.',
+  citationsSoon: 'Les numéros de source apparaissent quand chaque citation est vérifiée.',
+  refusedNoSources: 'Aucune source n’est citée pour une réponse refusée.',
+  followUp: 'Poser une question de suite…',
+  askAnother: 'Poser une autre question…',
 }
 
 type Copy = typeof fr
@@ -307,6 +315,14 @@ const ar: Copy = {
   pageShort: 'ص.',
   prevSource: 'المصدر السابق',
   nextSource: 'المصدر التالي',
+  stepPassages: (n: number) => (n ? `${n} مقطع` : 'لا مقطع ذا صلة'),
+  stepClauses: (n: number) => `${n} بند`,
+  sourcesSoon: 'تظهر هنا فور التحقق منها.',
+  noSourceRefused: 'لا مصدر — السؤال خارج نطاق المجموعة.',
+  citationsSoon: 'تظهر أرقام المصادر عند التحقق من كل استشهاد.',
+  refusedNoSources: 'لا يُستشهد بأي مصدر في إجابة مرفوضة.',
+  followUp: 'اطرح سؤال متابعة…',
+  askAnother: 'اطرح سؤالاً آخر…',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }
