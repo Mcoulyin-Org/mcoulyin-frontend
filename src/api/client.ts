@@ -56,6 +56,28 @@ export function gazetteUrl(pdfUrl: string): string {
   return `${API_BASE}${pdfUrl}`
 }
 
+const localGazettes = new Map<string, Promise<boolean>>()
+
+/**
+ * Whether the back-end holds its own copy of the gazette. Without one it redirects to joradp.dz,
+ * which refuses to be framed, so the page cannot be previewed in place. Asks for one byte, once
+ * per file.
+ */
+export function hasLocalGazette(pdfUrl: string): Promise<boolean> {
+  const url = gazetteUrl(pdfUrl.split('#')[0])
+  let known = localGazettes.get(url)
+  if (!known) {
+    known = fetch(url, { redirect: 'manual', headers: { Range: 'bytes=0-0' } })
+      .then((response) => {
+        void response.body?.cancel()
+        return response.type !== 'opaqueredirect' && response.ok
+      })
+      .catch(() => false)
+    localGazettes.set(url, known)
+  }
+  return known
+}
+
 /** A gazette URL opened at the passage's first page, whatever page the URL carried (FR-9). */
 export function atPage(url: string, page: number): string {
   const hash = url.indexOf('#')
