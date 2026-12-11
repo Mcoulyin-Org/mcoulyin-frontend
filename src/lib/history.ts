@@ -1,11 +1,14 @@
 // Multi-turn conversations, kept in this browser only (localStorage). A document is stored by its
 // name: the file itself stays on the user's machine.
 
-import type { TaskInput, TaskKind, TaskResult } from '../api/types'
+import type { HistoryMessage, TaskInput, TaskKind, TaskResult } from '../api/types'
 
 const KEY = 'workbench.conversations.v2'
 const LEGACY_KEY = 'workbench.history.v1'
 const MAX = 50
+// What the API accepts for `history` (TaskRequest in the back-end): 12 messages of 4 000 chars.
+const HISTORY_MESSAGES = 12
+const HISTORY_CHARS = 4_000
 
 export interface SavedTurn {
   id: string
@@ -175,4 +178,31 @@ export function groupConversations(conversations: Conversation[]): { group: Date
     else buckets.set(g, [conv])
   }
   return order.filter((g) => buckets.has(g)).map((g) => ({ group: g, items: buckets.get(g)! }))
+}
+
+function clip(text: string): string {
+  const clean = text.trim()
+  return clean.length > HISTORY_CHARS ? `${clean.slice(0, HISTORY_CHARS - 1).trimEnd()}…` : clean
+}
+
+function userMessage(input: TaskInput): string {
+  if (input.kind === 'question') return input.question
+  if (input.kind === 'brief') return input.brief // the drafting agent merges earlier briefs
+  return input.instruction ? `[${input.file.name}] ${input.instruction}` : `[${input.file.name}]`
+}
+
+/**
+ * The finished turns of a chat as the API's `history`: user then assistant, oldest first, the most
+ * recent ones only. Turns still running or that failed carry no answer, so they are left out.
+ */
+export function chatHistory(turns: { input: TaskInput; result: TaskResult | null }[]): HistoryMessage[] {
+  const messages: HistoryMessage[] = []
+  for (const { input, result } of turns) {
+    if (!result) continue
+    const user = clip(userMessage(input))
+    const assistant = clip(result.record.answer)
+    if (!user || !assistant) continue
+    messages.push({ role: 'user', content: user }, { role: 'assistant', content: assistant })
+  }
+  return messages.slice(-HISTORY_MESSAGES)
 }

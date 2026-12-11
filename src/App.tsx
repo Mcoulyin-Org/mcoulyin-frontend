@@ -22,6 +22,7 @@ import { COPY, type Lang, type Mode } from './i18n'
 import { formatRefs, segment, sourceList, type Source } from './lib/citations'
 import { finalDetail, orderFindings } from './lib/result'
 import {
+  chatHistory,
   deleteConversation,
   loadConversations,
   renameConversation,
@@ -125,6 +126,9 @@ export default function App() {
     const abort = new AbortController()
     controller.current = abort
     const runId = replaceRunId ?? makeRunId()
+    // The turns before this one in the same chat (a retry keeps only those before it).
+    const cut = replaceRunId ? runs.findIndex((r) => r.id === replaceRunId) : -1
+    const context = chatHistory(cut >= 0 ? runs.slice(0, cut) : runs)
     const chatId = activeChatIdRef.current ?? makeChatId()
     activeChatIdRef.current = chatId
     setActiveChatId(chatId)
@@ -142,6 +146,7 @@ export default function App() {
         (step) =>
           setRuns((prev) => prev.map((r) => (r.id === runId ? { ...r, steps: [...r.steps, step] } : r))),
         abort.signal,
+        context,
       )
       setRuns((prev) =>
         prev.map((r) => (r.id === runId ? { ...r, steps: result.trace.steps, result } : r)),

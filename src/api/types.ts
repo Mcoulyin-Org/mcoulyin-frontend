@@ -106,6 +106,12 @@ export interface PassageView {
   twin: Passage | null
 }
 
+/** One earlier message of the same chat, sent so a follow-up is read in context. */
+export interface HistoryMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
 export type TaskInput =
   | { kind: 'question'; question: string }
   | { kind: 'brief'; brief: string; instruction?: string }
