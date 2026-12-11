@@ -1,10 +1,9 @@
-// The app shell (Design.md §7.1): rail · main (header, thread, composer) · side panel.
+// The app shell (Design.md §7.1): rail · main (home, header, thread, composer) · side panel.
 
 import { FileCheck, MessageSquare, PanelRight, Pencil, Plus, Search } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { runTask } from './api/client'
 import {
-  PASSAGE_ID_RE,
   type DraftResult,
   type Finding,
   type TaskInput,
@@ -17,7 +16,9 @@ import { ProgressSteps, Section, SidePanel, SourceSection } from './components/S
 import { CheckStart } from './components/CheckStart'
 import { Composer } from './components/Composer'
 import { DraftWorkspace } from './components/DraftWorkspace'
-import { FindingTag, Logo, Spinner, Wordmark } from './components/ui'
+import { Home } from './components/Home'
+import { LookupDialog } from './components/LookupDialog'
+import { FindingTag, Logo, Spinner } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
 import { segment, sourceList, type Source } from './lib/citations'
@@ -52,7 +53,7 @@ export default function App() {
   const [draft, setDraft] = useState('')
   const [panelOpen, setPanelOpen] = useState(true)
   const [openId, setOpenId] = useState<string | null>(null)
-  const [lookup, setLookup] = useState('')
+  const [lookupOpen, setLookupOpen] = useState(false)
   const controller = useRef<AbortController | null>(null)
   const t = COPY[lang]
 
@@ -62,12 +63,25 @@ export default function App() {
     document.title = APP_NAME
   }, [lang])
 
+  // Cmd/Ctrl+K opens the passage lookup from anywhere (S-FR-Lookup).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setLookupOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const running = !!run && !run.result && !run.error
   // Empty states (C1-Home, S-FR-CheckEmpty) have no side panel: it opens with a task or a lookup.
   // Drafting shows its steps in the conversation column, so its panel opens only for a source.
   const drafting = mode === 'brief'
   const hasPanel = drafting ? !!openId : !!run || !!openId
   const checkStart = mode === 'document' && !run
+  const home = mode === 'question' && !run
 
   const start = async (input: TaskInput) => {
     controller.current?.abort()
@@ -101,6 +115,8 @@ export default function App() {
     setDraft('')
   }
 
+  const toggleLang = () => setLang(lang === 'fr' ? 'ar' : 'fr')
+
   const chooseMode = (next: Mode) => {
     if (next !== mode) newTask()
     setMode(next)
@@ -132,29 +148,31 @@ export default function App() {
       }
     : null
 
-  const submitLookup = (event: FormEvent) => {
-    event.preventDefault()
-    const id = lookup.trim()
-    if (!id) return
+  const openPassage = (id: string) => {
     setOpenId(id)
     setPanelOpen(true)
+    setLookupOpen(false)
+  }
+
+  const askAbout = (question: string) => {
+    chooseMode('question')
+    setDraft(question)
+    setLookupOpen(false)
   }
 
   return (
     <div className="flex h-full">
       {/* Rail */}
-      <nav className="flex w-16 shrink-0 flex-col items-center gap-1 border-e border-border bg-bg-subtle py-3">
-        <div className="mb-3">
-          <Logo />
-        </div>
+      <nav className="flex w-16 shrink-0 flex-col items-center gap-1.5 border-e border-border bg-bg-subtle py-4">
+        <Logo />
         <button
           type="button"
           onClick={newTask}
           aria-label={t.newTask}
           title={t.newTask}
-          className="mb-2 flex size-10 items-center justify-center rounded-md border border-border-strong bg-bg text-fg-icon hover:bg-bg-muted"
+          className="mt-[18px] mb-2.5 flex size-10 items-center justify-center rounded-md border border-border bg-bg text-fg-icon hover:bg-bg-muted"
         >
-          <Plus size={20} strokeWidth={1.6} />
+          <Plus size={18} strokeWidth={1.7} />
         </button>
         {(Object.keys(MODE_ICONS) as Mode[]).map((key) => {
           const Icon = MODE_ICONS[key]
@@ -164,30 +182,26 @@ export default function App() {
               type="button"
               onClick={() => chooseMode(key)}
               aria-current={mode === key ? 'page' : undefined}
+              aria-label={t.modeTitles[key]}
               title={t.modeTitles[key]}
-              className={`flex w-14 flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] ${
-                mode === key ? 'bg-bg-active text-fg' : 'text-fg-muted hover:bg-bg-muted'
+              className={`flex size-10 items-center justify-center rounded-md text-fg-icon ${
+                mode === key ? 'bg-bg-active' : 'hover:bg-bg-muted'
               }`}
             >
-              <Icon size={20} strokeWidth={1.6} className="text-fg-icon" />
-              {t.modes[key]}
+              <Icon size={20} strokeWidth={1.6} />
             </button>
           )
         })}
         <div className="flex-1" />
-        <div className="flex flex-col overflow-hidden rounded-md border border-border-strong text-[12px]">
-          {(['fr', 'ar'] as Lang[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setLang(key)}
-              aria-pressed={lang === key}
-              className={`h-8 w-10 ${lang === key ? 'bg-ink text-white' : 'bg-bg text-fg-muted hover:bg-bg-muted'}`}
-            >
-              {key === 'fr' ? 'FR' : 'ع'}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          onClick={toggleLang}
+          aria-label={t.switchLang}
+          title={t.switchLang}
+          className="flex size-10 items-center justify-center rounded-md text-[13px] font-semibold text-fg-icon hover:bg-bg-muted"
+        >
+          {lang === 'fr' ? 'FR' : 'ع'}
+        </button>
       </nav>
 
       {drafting ? (
@@ -206,6 +220,16 @@ export default function App() {
             setPanelOpen(true)
           }}
         />
+      ) : home ? (
+        <Home
+          lang={lang}
+          draft={draft}
+          setDraft={setDraft}
+          onSubmit={start}
+          onChooseMode={chooseMode}
+          onToggleLang={toggleLang}
+          onOpenLookup={() => setLookupOpen(true)}
+        />
       ) : (
         <main className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-5">
@@ -218,20 +242,15 @@ export default function App() {
               </span>
             )}
             <div className="flex-1" />
-            <form onSubmit={submitLookup} className="flex items-center gap-1.5 rounded-md border border-border px-2">
-              <Search size={15} strokeWidth={1.6} className="text-fg-muted" />
-              <input
-                value={lookup}
-                onChange={(e) => setLookup(e.target.value)}
-                placeholder="f2025090.loi-25-9001.art5.0"
-                aria-label={t.idLookup}
-                title={t.idLookup}
-                dir="ltr"
-                className={`h-8 w-[250px] bg-transparent font-mono text-[12px] outline-none ${
-                  lookup && !PASSAGE_ID_RE.test(lookup.trim()) ? 'text-fg-muted' : ''
-                }`}
-              />
-            </form>
+            <button
+              type="button"
+              onClick={() => setLookupOpen(true)}
+              aria-label={t.idLookup}
+              title={`${t.idLookup} (⌘K)`}
+              className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+            >
+              <Search size={18} strokeWidth={1.6} />
+            </button>
             {hasPanel && (
               <button
                 type="button"
@@ -247,31 +266,10 @@ export default function App() {
 
           <div className="flex-1 overflow-y-auto">
             <div className={`mx-auto w-full px-6 py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}>
-              {checkStart ? (
-                <CheckStart lang={lang} onSubmit={start} />
-              ) : !run ? (
-                <div className="pt-[10vh]">
-                  <div className="mb-6">
-                    <Wordmark />
-                  </div>
-                  <p className="text-display mb-8 tracking-[-0.02em] rtl:tracking-normal">{t.greeting}</p>
-                  {mode === 'question' && (
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      {t.starters.question.map((text) => (
-                        <button
-                          key={text}
-                          type="button"
-                          onClick={() => setDraft(text)}
-                          className="rounded-lg border border-border bg-bg px-4 py-3.5 text-start text-[14.5px] hover:bg-bg-subtle"
-                        >
-                          {text}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
+              {run ? (
                 <Thread run={run} lang={lang} ctx={ctx} onRetry={() => start(run.input)} />
+              ) : (
+                <CheckStart lang={lang} onSubmit={start} />
               )}
             </div>
           </div>
@@ -318,6 +316,9 @@ export default function App() {
           />
         </SidePanel>
       )}
+      {lookupOpen && (
+        <LookupDialog lang={lang} onOpen={openPassage} onAsk={askAbout} onClose={() => setLookupOpen(false)} />
+      )}
     </div>
   )
 }
@@ -362,7 +363,7 @@ function Thread({
 
       <div>
         <div className="mb-3 flex items-center gap-2 text-small text-fg-muted">
-          <Logo size={22} />
+          <Logo size={20} />
           {!result && !run.error && <Spinner />}
           <span>{status}</span>
         </div>
