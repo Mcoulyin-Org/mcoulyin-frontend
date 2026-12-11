@@ -52,7 +52,8 @@ export function LookupDialog({
   const ask = () => {
     if (!view) return
     const p = view.passage
-    onAsk(t.askAbout(`${p.citation_text}, ${p.article_label || t.article}`))
+    const sep = p.language === 'ar' ? '، ' : ', '
+    onAsk(t.askAbout(`${p.citation_text}${sep}${p.article_label || t.article}`))
   }
 
   const onKey = (event: KeyboardEvent) => {
@@ -84,7 +85,7 @@ export function LookupDialog({
             onChange={(e) => setValue(e.target.value)}
             aria-label={t.lookupPlaceholder}
             placeholder={t.lookupPlaceholder}
-            dir="ltr"
+            dir={value ? 'ltr' : undefined}
             spellCheck={false}
             className="min-w-0 flex-1 bg-transparent font-mono text-[14px] outline-none placeholder:font-sans placeholder:text-fg-muted"
           />
@@ -98,7 +99,10 @@ export function LookupDialog({
               <>
                 <div className="px-2.5 pt-1.5 pb-1.5 text-[12px] font-semibold text-fg-muted">{t.passage}</div>
                 <Row onClick={() => onOpen(p.passage_id)} kbd="⏎" active>
-                  {t.open} · <bdi>{`${p.citation_text}, ${p.article_label}`}</bdi>{' '}
+                  {t.open} ·{' '}
+                  <bdi lang={p.language} dir={p.language === 'ar' ? 'rtl' : 'ltr'}>
+                    {`${p.citation_text}${p.language === 'ar' ? '، ' : ', '}${p.article_label}`}
+                  </bdi>{' '}
                   <span className="text-fg-muted">· {t.joShort(p.issue_number, p.issue_year, p.page_start)}</span>
                 </Row>
                 {view.twin && (

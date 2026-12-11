@@ -151,6 +151,9 @@ const fr = {
     unavailable: 'Le recueil n’est pas disponible pour le moment.',
     server: (status: number) => `Le serveur a renvoyé une erreur (${status}).`,
   },
+  pageShort: 'p.',
+  prevSource: 'Source précédente',
+  nextSource: 'Source suivante',
 }
 
 type Copy = typeof fr
@@ -298,6 +301,9 @@ const ar: Copy = {
     unavailable: 'المجموعة غير متاحة حالياً.',
     server: (status: number) => `أعاد الخادم خطأً (${status}).`,
   },
+  pageShort: 'ص.',
+  prevSource: 'المصدر السابق',
+  nextSource: 'المصدر التالي',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }
