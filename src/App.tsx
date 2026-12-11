@@ -95,6 +95,7 @@ export default function App() {
     controller.current = abort
     setOpenId(null)
     setPanelOpen(true)
+    setMode(input.kind)
     setRun({ input, steps: [], result: null, error: null })
     try {
       const result = await runTask(
@@ -115,12 +116,14 @@ export default function App() {
     setRun(null)
   }
 
+  // "+" always lands on the empty home screen, whatever mode or task was open.
   const newTask = () => {
     setShowHistory(false)
     controller.current?.abort()
     setRun(null)
     setOpenId(null)
     setDraft('')
+    setMode('question')
   }
 
   const toggleLang = () => setLang(lang === 'fr' ? 'ar' : 'fr')
