@@ -77,7 +77,7 @@ export function LookupDialog({
         onKeyDown={onKey}
         className="h-max w-[600px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-border bg-bg shadow-pop"
       >
-        <div className="flex h-[52px] items-center gap-2.5 border-b border-bg-active px-4">
+        <div className="flex h-[52px] items-center gap-2.5 border-b border-bg-active px-4 focus-within:border-border-strong">
           <Search size={16} strokeWidth={1.6} className="shrink-0 text-fg-muted" />
           <input
             ref={input}
