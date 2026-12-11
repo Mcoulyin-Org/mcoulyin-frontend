@@ -18,7 +18,7 @@ import { Composer } from './components/Composer'
 import { FindingTag, Logo, Spinner, Wordmark } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
-import { segment, sourceList, type Source } from './lib/citations'
+import { formatRefs, segment, sourceList, type Source } from './lib/citations'
 import { finalDetail } from './lib/result'
 
 interface Run {
@@ -34,7 +34,7 @@ const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil
 function citedTexts(result: TaskResult): string[] {
   if (result.trace.task_kind === 'document') {
     const findings = finalDetail<{ findings: Finding[] }>(result)?.findings ?? []
-    return findings.map((f) => `(${f.citations.map((c) => `${c.text}, art. ${c.article === '1' ? '1er' : c.article}`).join(' ; ')})`)
+    return findings.map((f) => `(${formatRefs(f.citations, result.trace.language)})`)
   }
   if (result.trace.task_kind === 'brief') {
     const draft = finalDetail<DraftResult>(result)
@@ -322,7 +322,7 @@ function Thread({
               <bdi>{input.file.name}</bdi>
             </div>
           )}
-          {request}
+          {request && <span dir="auto">{request}</span>}
         </div>
       </div>
 
@@ -346,7 +346,13 @@ function Thread({
         {result && ctx && outcome !== 'answered' && (
           <div className="space-y-2">
             <FindingTag status="refused" label={t.refusedHeader} />
-            <p className="text-body-lg">{result.record.answer}</p>
+            <p
+              className="text-body-lg"
+              lang={result.trace.language}
+              dir={result.trace.language === 'ar' ? 'rtl' : 'ltr'}
+            >
+              {result.record.answer}
+            </p>
           </div>
         )}
         {result && ctx && outcome === 'answered' && (

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import type { FindingStatus } from '../api/types'
 import { APP_NAME } from '../config'
-import type { Source } from '../lib/citations'
+import { formatCitation, type Source } from '../lib/citations'
 
 /** The mark (Design.md §2.2): an ink square holding م. The final logo swaps this file only. */
 export function Logo({ size = 32 }: { size?: number }) {
@@ -58,13 +58,14 @@ export function CitationMarker({
   onOpen: (source: Source) => void
   label: string
 }) {
-  const article = source.citation.article
+  const citeLang = /[؀-ۿ]/.test(source.citation.text) ? 'ar' : 'fr'
+  const ref = formatCitation(source.citation, citeLang)
   return (
     <button
       type="button"
       onClick={() => onOpen(source)}
-      aria-label={`${label} ${source.n} : ${source.citation.text}, art. ${article}`}
-      title={`${source.citation.text}, art. ${article}`}
+      aria-label={`${label} ${source.n}${citeLang === 'ar' ? ': ' : ' : '}${ref}`}
+      title={ref}
       className={`mx-[2px] inline-flex h-[18px] min-w-[18px] -translate-y-[1px] items-center justify-center rounded-xs border px-1 align-middle text-[11px] leading-[18px] font-semibold transition-colors duration-[120ms] ${
         active
           ? 'border-primary bg-primary text-white'

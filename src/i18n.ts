@@ -88,6 +88,11 @@ const fr = {
     answer: 'Réponse',
     error: 'Erreur',
   } as Record<string, string>,
+  removeFile: 'Retirer',
+  kb: 'Ko',
+  pageShort: 'p.',
+  prevSource: 'Source précédente',
+  nextSource: 'Source suivante',
 }
 
 type Copy = typeof fr
@@ -170,6 +175,11 @@ const ar: Copy = {
     answer: 'الإجابة',
     error: 'خطأ',
   },
+  removeFile: 'إزالة',
+  kb: 'ك.ب',
+  pageShort: 'ص.',
+  prevSource: 'المصدر السابق',
+  nextSource: 'المصدر التالي',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

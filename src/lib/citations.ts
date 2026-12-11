@@ -25,6 +25,27 @@ const AR_SUFFIXES: Record<string, string> = {
   'مكرر 3': 'quater',
   'مكرر 4': 'quinquies',
 }
+const FR_TO_AR_SUFFIXES: Record<string, string> = Object.fromEntries(
+  Object.entries(AR_SUFFIXES).map(([ar, fr]) => [fr, ar]),
+)
+
+/** Format a citation for display/inline matching in French or Arabic. */
+export function formatCitation(citation: Citation, lang: 'fr' | 'ar'): string {
+  if (lang === 'ar') {
+    if (citation.article === '1') return `${citation.text}، المادة الأولى`
+    const [num, ...rest] = citation.article.trim().split(' ')
+    const suffix = rest.join(' ')
+    const arArticle = suffix ? `${num} ${FR_TO_AR_SUFFIXES[suffix] ?? suffix}` : num
+    return `${citation.text}، المادة ${arArticle}`
+  }
+  const frArticle = citation.article === '1' ? '1er' : citation.article
+  return `${citation.text}, art. ${frArticle}`
+}
+
+/** Join multiple citations as an inline reference run matching `segment()`. */
+export function formatRefs(citations: Citation[], lang: 'fr' | 'ar'): string {
+  return citations.map((c) => formatCitation(c, lang)).join(lang === 'ar' ? ' ؛ ' : ' ; ')
+}
 
 /** "art. 1er" → "1", "art. 12 bis" → "12 bis", "المادة 12 مكرر" → "12 bis". */
 function articleNumber(fr: string | undefined, ar: string | undefined): string {

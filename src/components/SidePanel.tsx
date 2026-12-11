@@ -174,18 +174,32 @@ export function SourceSection({
         <span
           role="button"
           tabIndex={0}
-          aria-label="‹"
+          aria-label={t.prevSource}
           onClick={() => page(-1)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              page(-1)
+            }
+          }}
           className={`rounded p-0.5 ${position > 0 ? 'hover:bg-bg-muted' : 'opacity-30'}`}
         >
           <ChevronLeft size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
         </span>
-        {position + 1} / {sources.length}
+        <bdi dir="ltr">
+          {position + 1} / {sources.length}
+        </bdi>
         <span
           role="button"
           tabIndex={0}
-          aria-label="›"
+          aria-label={t.nextSource}
           onClick={() => page(1)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              page(1)
+            }
+          }}
           className={`rounded p-0.5 ${position < sources.length - 1 ? 'hover:bg-bg-muted' : 'opacity-30'}`}
         >
           <ChevronRight size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
@@ -240,7 +254,11 @@ export function SourceSection({
             </div>
             {tab === 'passage' ? (
               <>
-                <p className="text-[13px] leading-5 font-semibold" lang={view.passage.language}>
+                <p
+                  className="text-[13px] leading-5 font-semibold"
+                  lang={view.passage.language}
+                  dir={view.passage.language === 'ar' ? 'rtl' : 'ltr'}
+                >
                   {view.passage.text_title}
                 </p>
                 <PassageQuote view={view} activeId={passageId} />
@@ -277,10 +295,14 @@ export function SourceSection({
         <Section title={t.properties}>
           <div className="space-y-0.5">
             <PropertyRow label={t.text}>
-              <bdi>{view.passage.citation_text}</bdi>
+              <bdi lang={view.passage.language} dir={view.passage.language === 'ar' ? 'rtl' : 'ltr'}>
+                {view.passage.citation_text}
+              </bdi>
             </PropertyRow>
             <PropertyRow label={t.article}>
-              <bdi>{view.passage.article_label}</bdi>
+              <bdi lang={view.passage.language} dir={view.passage.language === 'ar' ? 'rtl' : 'ltr'}>
+                {view.passage.article_label}
+              </bdi>
             </PropertyRow>
             <PropertyRow label={t.passage}>
               <span className="flex items-center gap-1">

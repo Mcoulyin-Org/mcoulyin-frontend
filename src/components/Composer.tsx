@@ -71,10 +71,12 @@ export function Composer({
             <span className="flex items-center gap-2 text-body">
               <FileText size={18} strokeWidth={1.6} className="text-fg-icon" />
               <bdi className="font-medium">{file.name}</bdi>
-              <span className="text-caption text-fg-muted">· {Math.ceil(file.size / 1024)} Ko</span>
+              <span className="text-caption text-fg-muted">
+                · <bdi>{Math.ceil(file.size / 1024)} {t.kb}</bdi>
+              </span>
               <button
                 type="button"
-                aria-label="Retirer"
+                aria-label={t.removeFile}
                 onClick={() => setFile(null)}
                 className="ms-1 rounded-md p-1 text-fg-muted hover:bg-bg-muted"
               >
@@ -110,6 +112,7 @@ export function Composer({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKey}
+          dir={draft ? 'auto' : undefined}
           rows={mode === 'brief' ? 3 : 1}
           placeholder={t.placeholder[mode]}
           aria-label={t.placeholder[mode]}

@@ -114,6 +114,23 @@ const QA_REFUSED: Script = {
   },
 }
 
+const QA_REFUSED_AR: Script = {
+  language: 'ar',
+  outcome: 'refused',
+  steps: [
+    { kind: 'plan', title: 'Rewrite the question for search', detail: { query: 'قانون 1990 العمل', error: null } },
+    { kind: 'search', title: 'Search round 1: قانون 1990', detail: { hits: [] } },
+    { kind: 'answer', title: 'Answer: not found in these passages', detail: { not_found: true, citations: [] } },
+  ],
+  record: {
+    answer:
+      'هذا السؤال خارج نطاق المجموعة (الجريدة الرسمية، 2020 ← 30/11/2026): لا يتناول أي مقطع في المجموعة نصاً صادراً سنة 1990. يمكنك السؤال عمّا تنص عليه النصوص المنشورة منذ 2020 في الموضوع نفسه.',
+    refused: true,
+    citations: [],
+    passages: [],
+  },
+}
+
 const FINDINGS: Finding[] = [
   {
     requirement: 1,
@@ -229,11 +246,132 @@ const DRAFT: Script = {
   },
 }
 
+const FINDINGS_AR: Finding[] = [
+  {
+    requirement: 1,
+    status: 'contradicted',
+    rule: 'ترفع المدة القصوى لعقد العمل محدد المدة إلى ستة وثلاثين (36) شهراً.',
+    issue: 'مدة العقد تتجاوز الحد الأقصى المسموح به وهو ستة وثلاثون (36) شهراً.',
+    fix: 'أُبرم هذا العقد لمدة [المدة ≤ 36 شهراً].',
+    clause: { id: 'C3', title: 'المادة 2 — المدة', page: null },
+    quote: 'أُبرم هذا العقد لمدة ثمانية وأربعين (48) شهراً.',
+    citations: [{ text: 'المرسوم التنفيذي رقم 25-9002', article: '3' }],
+    passages: ['a2025090.dex-25-9002.art3.0', 'f2025090.dex-25-9002.art3.0'],
+  },
+  {
+    requirement: 2,
+    status: 'missing',
+    rule: 'لا يمكن أن تتجاوز فترة التجربة ستة (6) أشهر بالنسبة للإطارات وثلاثة (3) أشهر بالنسبة للعمال الآخرين.',
+    issue: 'لا يحدد العقد أي فترة تجربة ولا مدتها.',
+    fix: 'يخضع العامل لفترة تجربة مدتها [المدة ≤ 3 أشهر، أو 6 أشهر للإطار].',
+    clause: null,
+    quote: '',
+    citations: [{ text: 'القانون رقم 25-9001', article: '12 bis' }],
+    passages: ['a2025090.loi-25-9001.art12bis.0', 'f2025090.loi-25-9001.art12bis.0'],
+  },
+  {
+    requirement: 3,
+    status: 'satisfied',
+    rule: 'يقرر التسريح بسبب خطأ جسيم بعد مقابلة مسبقة يستدعى إليها العامل كتابياً.',
+    issue: '',
+    fix: '',
+    clause: { id: 'C5', title: 'المادة 4 — إنهاء العقد', page: null },
+    quote: 'يُسبق كل تسريح بسبب خطأ جسيم بمقابلة مسبقة.',
+    citations: [{ text: 'القانون رقم 25-9001', article: '20' }],
+    passages: ['a2025090.loi-25-9001.art20.0', 'a2025090.loi-25-9001.art20.1'],
+  },
+]
+
+const CHECK_AR: Script = {
+  language: 'ar',
+  outcome: 'answered',
+  steps: [
+    { kind: 'read', title: 'Read {file}: 5 clause(s)', detail: { file: '{file}', clauses: [{ id: 'C1', title: 'الديباجة', page: null }, { id: 'C2', title: 'المادة 1 — الموضوع', page: null }, { id: 'C3', title: 'المادة 2 — المدة', page: null }, { id: 'C4', title: 'المادة 3 — الأجر', page: null }, { id: 'C5', title: 'المادة 4 — إنهاء العقد', page: null }], cut: false } },
+    { kind: 'plan', title: 'Classify: عقد عمل محدد المدة', detail: { doc_type: 'عقد عمل محدد المدة', domain: 'العمل', queries: ['المدة القصوى لعقد العمل محدد المدة', 'فترة التجربة', 'التسريح بسبب خطأ جسيم'], error: null } },
+    { kind: 'search', title: 'Search the rules: المدة القصوى، فترة التجربة، التسريح', detail: { hits: [] }, passages: ['a2025090.dex-25-9002.art3.0', 'a2025090.loi-25-9001.art12bis.0', 'a2025090.loi-25-9001.art20.0'] },
+    { kind: 'plan', title: 'Checklist: 3 requirement(s)', detail: { requirements: FINDINGS_AR.map((f) => ({ id: f.requirement, text: f.rule, passages: f.passages })), error: null } },
+    { kind: 'check', title: 'Check 3 requirement(s): المدة، التجربة، التسريح', detail: { not_judged: [], error: null } },
+    { kind: 'verify', title: 'Verify: all 3 finding(s) supported', detail: { dropped: [], dropped_requirements: [], error: null } },
+    { kind: 'answer', title: 'Report: 2 issue(s), 1 requirement(s) met', detail: { doc_type: 'عقد عمل محدد المدة', cut: false, findings: FINDINGS_AR } },
+  ],
+  record: {
+    answer: 'تقرير التحقق: خللان وشرط واحد مستوفى.',
+    refused: false,
+    citations: [
+      { text: 'المرسوم التنفيذي رقم 25-9002', article: '3' },
+      { text: 'القانون رقم 25-9001', article: '12 bis' },
+      { text: 'القانون رقم 25-9001', article: '20' },
+    ],
+    passages: ['a2025090.dex-25-9002.art3.0', 'a2025090.loi-25-9001.art12bis.0', 'a2025090.loi-25-9001.art20.0', 'a2025090.loi-25-9001.art20.1'],
+  },
+}
+
+const DRAFT_RESULT_AR: DraftResult = {
+  doc_type: 'عقد عمل محدد المدة',
+  document: [
+    '# عقد عمل محدد المدة',
+    '',
+    'بين [اسم المستخدم]، المشار إليه فيما يلي بـ «المستخدم»، و[اسم العامل]، المشار إليه فيما يلي بـ «العامل».',
+    '',
+    '## المادة 1 — الموضوع',
+    '',
+    'يحدد هذا العقد الشروط التي يُوظَّف بموجبها العامل بصفة [المنصب] ابتداءً من [تاريخ البدء].',
+    '',
+    '## المادة 2 — المدة',
+    '',
+    'أُبرم هذا العقد لمدة [المدة ≤ 36 شهراً]، بما في ذلك التجديدات (المرسوم التنفيذي رقم 25-9002، المادة 3).',
+    '',
+    '## المادة 3 — فترة التجربة',
+    '',
+    'يخضع العامل لفترة تجربة مدتها [المدة ≤ 3 أشهر] (القانون رقم 25-9001، المادة 12 مكرر).',
+    '',
+    '## المادة 4 — إنهاء العقد',
+    '',
+    'يقرر التسريح بسبب خطأ جسيم بعد مقابلة مسبقة يُستدعى إليها العامل كتابياً قبل ثمانية (8) أيام على الأقل (القانون رقم 25-9001، المادة 20).',
+  ].join('\n'),
+  notes: [
+    'طلب الموجز مدة أربع سنوات؛ وبما أن المدة القصوى هي ستة وثلاثون (36) شهراً، ترك المشروع حقل المدة للاستكمال ضمن هذا الحد (المرسوم التنفيذي رقم 25-9002، المادة 3).',
+  ],
+  missing: ['المنصب الذي سيشغله العامل.', 'تاريخ بدء سريان العقد.'],
+  placeholders: ['[اسم المستخدم]', '[اسم العامل]', '[المنصب]', '[تاريخ البدء]', '[المدة ≤ 36 شهراً]', '[المدة ≤ 3 أشهر]'],
+  citations: [
+    { text: 'المرسوم التنفيذي رقم 25-9002', article: '3' },
+    { text: 'القانون رقم 25-9001', article: '12 bis' },
+    { text: 'القانون رقم 25-9001', article: '20' },
+  ],
+}
+
+const DRAFT_AR: Script = {
+  language: 'ar',
+  outcome: 'answered',
+  steps: [
+    { kind: 'plan', title: 'Plan: عقد عمل محدد المدة', detail: { doc_type: DRAFT_RESULT_AR.doc_type, parties: ['المستخدم', 'العامل'], facts: ['المدة المطلوبة: 4 سنوات'], missing: DRAFT_RESULT_AR.missing, queries: ['المدة القصوى لعقد العمل محدد المدة', 'فترة التجربة'], error: null } },
+    { kind: 'search', title: 'Search the rules: المدة القصوى، فترة التجربة', detail: { hits: [] }, passages: ['a2025090.dex-25-9002.art3.0', 'a2025090.loi-25-9001.art12bis.0'] },
+    { kind: 'plan', title: 'Checklist: 3 requirement(s)', detail: { requirements: [], error: null } },
+    { kind: 'draft', title: 'Draft: 680 chars, 3 passage(s) cited', detail: { chars: 680, labels: ['S1', 'S2', 'S3'], error: null } },
+    { kind: 'check', title: 'Check 3 requirement(s): self-check', detail: { findings: [], error: null } },
+    { kind: 'verify', title: 'Verify: all 4 sourced sentence(s) supported', detail: { checked: 4, dropped: [], error: null } },
+    { kind: 'answer', title: 'Draft ready: عقد عمل محدد المدة', detail: { ...DRAFT_RESULT_AR } },
+  ],
+  record: {
+    answer: DRAFT_RESULT_AR.document,
+    refused: false,
+    citations: DRAFT_RESULT_AR.citations,
+    passages: ['a2025090.dex-25-9002.art3.0', 'a2025090.loi-25-9001.art12bis.0', 'a2025090.loi-25-9001.art20.0', 'a2025090.loi-25-9001.art20.1'],
+  },
+}
+
+const AR_SCRIPT = /[؀-ۿ]/
+const isArabicUi = () => typeof document !== 'undefined' && document.documentElement.lang === 'ar'
+
 function pick(input: TaskInput): Script {
-  if (input.kind === 'document') return CHECK
-  if (input.kind === 'brief') return DRAFT
-  if (input.question.includes('1990')) return QA_REFUSED
-  return /[؀-ۿ]/.test(input.question) ? QA_AR : QA_FR
+  if (input.kind === 'document') {
+    const ar = AR_SCRIPT.test(input.instruction ?? '') || AR_SCRIPT.test(input.file.name) || isArabicUi()
+    return ar ? CHECK_AR : CHECK
+  }
+  if (input.kind === 'brief') return AR_SCRIPT.test(input.brief) ? DRAFT_AR : DRAFT
+  if (input.question.includes('1990')) return AR_SCRIPT.test(input.question) ? QA_REFUSED_AR : QA_REFUSED
+  return AR_SCRIPT.test(input.question) ? QA_AR : QA_FR
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
