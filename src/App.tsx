@@ -14,6 +14,7 @@ import { HistoryPage } from './components/HistoryPage'
 import { Home } from './components/Home'
 import { TaskError } from './components/TaskError'
 import { LookupDialog } from './components/LookupDialog'
+import { Splash } from './components/Splash'
 import { HistoryDrawer, MobileHeader, MobileNav, Sidebar } from './components/Chrome'
 import { FindingTag, Logo, Spinner } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
@@ -402,6 +403,7 @@ export default function App() {
           onClose={closeDrawer}
         />
       )}
+      <Splash />
       {lookupOpen && (
         <LookupDialog lang={lang} onOpen={openPassage} onAsk={askAbout} onClose={() => setLookupOpen(false)} />
       )}
