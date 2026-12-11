@@ -30,7 +30,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5 pt-2 md:pt-14">
+    <form onSubmit={submit} className="flex flex-col gap-5 py-2 md:py-8">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-[24px] leading-[32px] font-medium tracking-[-0.01em] rtl:leading-[40px] rtl:tracking-normal">
           {t.modeTitles.document}
@@ -39,8 +39,8 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
       </div>
 
       {file ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-bg-subtle px-5 py-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-bg text-primary">
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-bg-elevated px-5 py-4 shadow-card">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-primary-tint text-primary">
             <FileText size={20} strokeWidth={1.6} />
           </span>
           <span className="min-w-0 flex-1">
@@ -52,7 +52,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
             aria-label={t.removeFile}
             title={t.removeFile}
             onClick={() => setFile(null)}
-            className="rounded-md p-1.5 text-fg-muted hover:bg-bg-muted hover:text-fg"
+            className="rounded-md p-1.5 text-fg-muted transition-colors hover:bg-bg-muted hover:text-fg"
           >
             <X size={18} strokeWidth={1.6} />
           </button>
@@ -70,13 +70,13 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
             setDragging(false)
             choose(e.dataTransfer.files[0])
           }}
-          className={`flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-[1.5px] border-dashed px-6 py-10 text-center transition-colors duration-[120ms] ${
+          className={`flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-[1.5px] border-dashed px-6 py-9 text-center transition-colors duration-150 ${
             dragging
               ? 'border-primary bg-primary-tint'
-              : 'border-border-strong bg-bg-subtle hover:border-primary-border'
+              : 'border-border-strong bg-bg-elevated/90 hover:border-primary-border hover:bg-bg-elevated'
           }`}
         >
-          <span className="flex size-11 items-center justify-center rounded-lg border border-border bg-bg text-primary">
+          <span className="flex size-11 items-center justify-center rounded-xl border border-border bg-primary-tint text-primary">
             <Upload size={20} strokeWidth={1.6} />
           </span>
           <span className="text-[15px] font-medium">{t.upload}</span>
@@ -96,7 +96,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
         }}
       />
       {fileError && (
-        <p role="alert" className="-mt-2 text-small text-fg">
+        <p role="alert" className="-mt-2 text-small text-danger">
           {fileError}
         </p>
       )}
@@ -112,7 +112,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
           onChange={(e) => setInstruction(e.target.value)}
           dir={instruction ? 'auto' : undefined}
           placeholder={t.whatToCheckExample}
-          className="resize-none rounded-md border border-border px-3 py-2.5 text-[16px] md:text-body outline-none placeholder:text-fg-muted focus:border-border-strong"
+          className="resize-none rounded-xl border border-border bg-bg-elevated px-3.5 py-2.5 text-[16px] text-fg shadow-card outline-none transition-colors placeholder:text-fg-muted focus:border-primary-border md:text-body"
         />
       </div>
 
@@ -121,7 +121,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
           type="submit"
           disabled={!file}
           aria-describedby={file ? undefined : ids.hint}
-          className="h-12 rounded-md md:h-9 bg-ink px-4 text-[14px] font-medium text-white hover:bg-ink-hover disabled:bg-bg-muted disabled:text-fg-muted"
+          className="h-11 rounded-[10px] bg-primary-bg px-4 text-[14px] font-medium text-on-primary transition-colors duration-150 hover:bg-primary-bg-hover active:scale-[0.98] disabled:bg-bg-muted disabled:text-fg-muted md:h-9"
         >
           {t.startCheck}
         </button>

@@ -24,6 +24,7 @@ import { addToHistory, historyInput, loadHistory, type HistoryEntry } from './li
 import { runningStep } from './lib/steps'
 import { useIsPhone } from './lib/media'
 import { useSidebarOpen } from './lib/sidebar'
+import { useTheme } from './lib/theme'
 
 interface Run {
   input: TaskInput
@@ -59,6 +60,7 @@ export default function App() {
   const [showHistory, setShowHistory] = useState(false)
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
   const [sidebarOpen, toggleSidebar] = useSidebarOpen()
+  const [theme, toggleTheme] = useTheme()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const controller = useRef<AbortController | null>(null)
   const phone = useIsPhone()
@@ -198,10 +200,18 @@ export default function App() {
   const phoneTitle = showHistory ? t.history : home ? '' : checkStart ? t.newCheck : t.modeTitles[mode]
 
   return (
-    <div className="flex h-full flex-col md:flex-row">
-      <MobileHeader lang={lang} title={phoneTitle} onOpenMenu={() => setDrawerOpen(true)} onToggleLang={toggleLang} />
+    <div className="flex h-full flex-col overflow-hidden bg-bg text-fg md:flex-row">
+      <MobileHeader
+        lang={lang}
+        theme={theme}
+        title={phoneTitle}
+        onOpenMenu={() => setDrawerOpen(true)}
+        onToggleLang={toggleLang}
+        onToggleTheme={toggleTheme}
+      />
       <Sidebar
         lang={lang}
+        theme={theme}
         open={sidebarOpen}
         onToggleOpen={toggleSidebar}
         mode={mode}
@@ -212,6 +222,7 @@ export default function App() {
         onOpenHistory={openHistory}
         onOpenEntry={reopen}
         onToggleLang={toggleLang}
+        onToggleTheme={toggleTheme}
       />
 
       <div className="flex min-h-0 min-w-0 flex-1">
@@ -252,13 +263,13 @@ export default function App() {
               onOpenLookup={() => setLookupOpen(true)}
             />
           ) : (
-            <main className="flex min-w-0 flex-1 flex-col">
-              <header className="hidden h-14 shrink-0 items-center gap-3 border-b border-border px-5 md:flex">
+            <main className="bg-grid flex min-w-0 flex-1 flex-col">
+              <header className="hidden h-14 shrink-0 items-center gap-3 border-b border-border bg-bg/85 px-5 backdrop-blur-sm md:flex">
                 <h1 className="truncate text-[15px] leading-[22px] font-medium">
                   {checkStart ? t.newCheck : t.modeTitles[mode]}
                 </h1>
                 {USE_MOCK && (
-                  <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
+                  <span className="rounded-sm border border-border bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
                     mock
                   </span>
                 )}
@@ -268,7 +279,7 @@ export default function App() {
                   onClick={() => setLookupOpen(true)}
                   aria-label={t.idLookup}
                   title={`${t.idLookup} (⌘K)`}
-                  className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+                  className="flex size-9 items-center justify-center rounded-[10px] text-fg-icon transition-colors duration-150 hover:bg-bg-muted hover:text-fg"
                 >
                   <Search size={18} strokeWidth={1.6} />
                 </button>
@@ -278,7 +289,11 @@ export default function App() {
                     onClick={() => setPanelOpen(!panelOpen)}
                     aria-label={panelOpen ? t.closePanel : t.openPanel}
                     aria-pressed={panelOpen}
-                    className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+                    className={`flex size-9 items-center justify-center rounded-[10px] transition-colors duration-150 ${
+                      panelOpen
+                        ? 'bg-primary-tint text-primary'
+                        : 'text-fg-icon hover:bg-bg-muted hover:text-fg'
+                    }`}
                   >
                     <PanelRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" />
                   </button>
@@ -287,7 +302,7 @@ export default function App() {
 
               <div className="flex-1 overflow-y-auto">
                 <div
-                  className={`mx-auto w-full px-4 py-5 md:px-6 md:py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}
+                  className={`mx-auto w-full px-4 py-5 md:px-6 md:py-7 ${checkStart ? 'max-w-[688px]' : 'max-w-[720px]'}`}
                 >
                   {run ? (
                     <Thread
@@ -373,12 +388,17 @@ export default function App() {
       {drawerOpen && (
         <HistoryDrawer
           lang={lang}
+          theme={theme}
+          mode={mode}
+          showHistory={showHistory}
           history={history}
           activeResult={run?.result}
+          onChooseMode={chooseMode}
           onOpenEntry={reopen}
           onOpenHistory={openHistory}
           onOpenPassage={openPassage}
           onNewTask={newTask}
+          onToggleTheme={toggleTheme}
           onClose={closeDrawer}
         />
       )}
@@ -421,11 +441,11 @@ function Thread({
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <div className="max-w-[520px] rounded-xl bg-bg-muted px-4 py-3 text-body whitespace-pre-wrap">
+        <div className="max-w-[min(520px,88%)] rounded-2xl border border-border bg-bg-elevated px-4 py-3 text-body whitespace-pre-wrap shadow-card">
           {input.kind === 'document' && (
-            <div className="mb-1 flex items-center gap-2 rounded-md bg-bg px-2.5 py-1.5 text-small">
-              <FileCheck size={16} strokeWidth={1.6} className="text-fg-icon" />
-              <bdi>{input.file.name}</bdi>
+            <div className="mb-1.5 flex items-center gap-2 rounded-md border border-border bg-bg-subtle px-2.5 py-1.5 text-small">
+              <FileCheck size={16} strokeWidth={1.6} className="shrink-0 text-primary" />
+              <bdi className="truncate">{input.file.name}</bdi>
             </div>
           )}
           {request && <span dir="auto">{request}</span>}
@@ -471,7 +491,7 @@ function Thread({
           <button
             type="button"
             onClick={onOpenSheet}
-            className="mt-5 flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border bg-bg-subtle px-3.5 text-start text-[14px] font-medium active:bg-bg-muted md:hidden"
+            className="mt-5 flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border bg-bg-elevated px-3.5 text-start text-[14px] font-medium shadow-card transition-colors active:bg-bg-muted md:hidden"
           >
             <span className="flex items-center gap-2">
               {t.sourcesSummary(sourceCount, run.steps.length)}

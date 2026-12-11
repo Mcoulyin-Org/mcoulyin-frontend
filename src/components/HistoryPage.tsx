@@ -39,19 +39,19 @@ export function HistoryPage({
   })
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col">
-      <header className="hidden h-14 shrink-0 items-center border-b border-border px-6 md:flex">
+    <main className="bg-grid flex min-w-0 flex-1 flex-col">
+      <header className="hidden h-14 shrink-0 items-center border-b border-border bg-bg/85 px-6 backdrop-blur-sm md:flex">
         <span className="text-[15px] leading-[22px] font-medium">{t.history}</span>
       </header>
-      <div className="flex-1 overflow-y-auto px-4 pt-2 pb-5 md:px-8 md:pt-6">
-        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 pt-6">
+      <div className="flex-1 overflow-y-auto px-4 pt-2 pb-6 md:px-8 md:pt-6">
+        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 pt-4 md:pt-6">
           <h1 className="text-[24px] leading-8 font-medium rtl:leading-10">{t.history}</h1>
           <form
             onSubmit={(event) => {
               event.preventDefault()
               if (isId) onOpenPassage(query.trim())
             }}
-            className="flex h-11 items-center gap-2.5 rounded-[10px] border border-border px-3.5 focus-within:border-border-strong"
+            className="flex h-11 items-center gap-2.5 rounded-xl border border-border bg-bg-elevated px-3.5 shadow-card transition-colors focus-within:border-primary-border"
           >
             <Search size={16} strokeWidth={1.6} className="shrink-0 text-fg-muted" />
             <label htmlFor="history-search" className="sr-only">
@@ -63,7 +63,7 @@ export function HistoryPage({
               onChange={(event) => setQuery(event.target.value)}
               dir={isId ? 'ltr' : query ? 'auto' : undefined}
               placeholder={t.historySearch}
-              className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-fg-muted md:text-[14px] rtl:leading-6"
+              className="min-w-0 flex-1 bg-transparent text-[16px] text-fg outline-none placeholder:text-fg-muted md:text-[14px] rtl:leading-6"
             />
             {isId && (
               <button type="submit" className="shrink-0 text-small font-medium text-primary">
@@ -74,7 +74,7 @@ export function HistoryPage({
           <div
             role="tablist"
             aria-label={t.historyFilter}
-            className="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-md bg-bg-muted p-0.5"
+            className="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-[11px] border border-border bg-bg-segment p-0.5"
           >
             {(['all', 'question', 'document', 'brief'] as const).map((key) => (
               <button
@@ -83,8 +83,10 @@ export function HistoryPage({
                 role="tab"
                 aria-selected={kind === key}
                 onClick={() => setKind(key)}
-                className={`h-8 rounded-[5px] px-3 text-small ${
-                  kind === key ? 'bg-bg font-medium shadow-sm' : 'text-fg-muted hover:text-fg'
+                className={`h-8 shrink-0 rounded-[8px] px-3 text-small transition-colors duration-150 ${
+                  kind === key
+                    ? 'bg-bg-elevated font-medium text-fg shadow-xs ring-1 ring-border'
+                    : 'text-fg-muted hover:text-fg'
                 }`}
               >
                 {key === 'all' ? t.historyAll : t.historyKinds[key]}
@@ -93,8 +95,8 @@ export function HistoryPage({
           </div>
 
           {entries.length === 0 ? (
-            <div className="mt-[72px] flex flex-col items-center gap-2.5 text-center">
-              <span className="flex size-12 items-center justify-center rounded-xl bg-bg-muted text-fg-icon">
+            <div className="mt-12 flex flex-col items-center gap-2.5 rounded-2xl border border-dashed border-border-strong bg-bg-elevated/75 px-6 py-12 text-center">
+              <span className="flex size-12 items-center justify-center rounded-xl bg-primary-tint text-primary">
                 <History size={22} strokeWidth={1.6} />
               </span>
               <span className="text-[16px] font-medium rtl:leading-7">{t.historyEmptyTitle}</span>
@@ -102,7 +104,7 @@ export function HistoryPage({
               <button
                 type="button"
                 onClick={onNewTask}
-                className="mt-1.5 h-9 rounded-md bg-fg px-4 text-small font-medium text-bg hover:bg-fg/90"
+                className="mt-1.5 h-9 rounded-[10px] bg-primary-bg px-4 text-small font-medium text-on-primary transition-colors duration-150 hover:bg-primary-bg-hover active:scale-[0.98]"
               >
                 {t.newTask}
               </button>
@@ -110,7 +112,7 @@ export function HistoryPage({
           ) : shown.length === 0 ? (
             <p className="mt-12 text-center text-small text-fg-muted">{isId ? t.historyIdHint : t.historyNoMatch}</p>
           ) : (
-            <ul className="divide-y divide-border border-y border-border">
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-bg-elevated/95 shadow-card">
               {shown.map((entry) => {
                 const Icon = KIND_ICONS[entry.kind]
                 const outcome = entry.result.trace.outcome
@@ -119,12 +121,12 @@ export function HistoryPage({
                     <button
                       type="button"
                       onClick={() => onOpen(entry)}
-                      className="flex min-h-14 w-full items-center gap-3 px-2 py-3 text-start hover:bg-bg-subtle active:bg-bg-subtle"
+                      className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start transition-colors duration-150 hover:bg-bg-subtle active:bg-bg-muted"
                     >
-                      <Icon size={18} strokeWidth={1.6} className="shrink-0 text-fg-icon" />
+                      <Icon size={18} strokeWidth={1.6} className="shrink-0 text-primary" />
                       <span className="min-w-0 flex-1">
                         {/* The title's own direction decides where it is cut; the side stays the page's */}
-                        <span dir="auto" className="block truncate text-body ltr:text-left rtl:text-right">
+                        <span dir="auto" className="block truncate text-body font-medium ltr:text-left rtl:text-right">
                           {entry.title}
                         </span>
                         <span className="block text-caption text-fg-muted">

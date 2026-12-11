@@ -82,7 +82,7 @@ function PassageQuote({ view, activeId }: { view: PassageView; activeId: string 
     <div
       lang={lang}
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      className="law rounded-md border border-border bg-bg px-3.5 py-3"
+      className="law rounded-xl border border-border bg-bg-elevated px-3.5 py-3 shadow-card"
     >
       {parts.map((part) => (
         <p
@@ -118,7 +118,7 @@ function GazettePage({ passage, lang, hidden }: { passage: Passage; lang: Lang; 
     return (
       <div
         hidden={hidden}
-        className="flex h-[420px] items-center justify-center rounded-md border border-dashed border-border-strong bg-bg px-6 text-center text-small text-fg-muted"
+        className="flex h-[min(420px,52vh)] items-center justify-center rounded-xl border border-dashed border-border-strong bg-bg-elevated px-6 text-center text-small text-fg-muted"
       >
         <span>
           <bdi dir="ltr">{passage.pdf_file}</bdi> · {t.pageShort} {passage.page_start}
@@ -133,7 +133,7 @@ function GazettePage({ passage, lang, hidden }: { passage: Passage; lang: Lang; 
       hidden={hidden}
       title={`${t.pageTab} ${passage.pdf_file}, ${t.pageShort} ${passage.page_start}`}
       src={atPage(gazetteUrl(passage.pdf_url), passage.page_start)}
-      className="h-[520px] w-full rounded-md border border-border bg-bg"
+      className="h-[min(520px,60vh)] w-full rounded-xl border border-border bg-bg-elevated"
     />
   )
 }
@@ -146,14 +146,14 @@ function PageThumb({ onClick, label }: { onClick: () => void; label: string }) {
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="flex h-[84px] w-16 shrink-0 flex-col gap-1 rounded-[4px] border border-border bg-bg p-[7px] hover:border-primary-border"
+      className="flex h-[84px] w-16 shrink-0 flex-col gap-1 rounded-[6px] border border-border bg-bg-elevated p-[7px] transition-colors hover:border-primary-border"
     >
-      <i className="block h-[3px] w-full bg-[#DEDDD7]" />
-      <i className="block h-[3px] w-4/5 bg-[#DEDDD7]" />
+      <i className="block h-[3px] w-full bg-[var(--color-thumb-bar)]" />
+      <i className="block h-[3px] w-4/5 bg-[var(--color-thumb-bar)]" />
       <i className="block h-2.5 w-full bg-primary-border" />
-      <i className="block h-[3px] w-full bg-[#DEDDD7]" />
-      <i className="block h-[3px] w-[70%] bg-[#DEDDD7]" />
-      <i className="block h-[3px] w-full bg-[#DEDDD7]" />
+      <i className="block h-[3px] w-full bg-[var(--color-thumb-bar)]" />
+      <i className="block h-[3px] w-[70%] bg-[var(--color-thumb-bar)]" />
+      <i className="block h-[3px] w-full bg-[var(--color-thumb-bar)]" />
     </button>
   )
 }
@@ -272,7 +272,7 @@ export function SourceSection({
         )}
         {view && (
           <div className="space-y-3">
-            <div className="flex rounded-md bg-bg-segment p-[3px]" role="tablist">
+            <div className="flex rounded-[11px] border border-border bg-bg-segment p-[3px]" role="tablist">
               {(['passage', 'page'] as const).map((key) => (
                 <button
                   key={key}
@@ -280,8 +280,8 @@ export function SourceSection({
                   role="tab"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={`h-8 flex-1 rounded-[8px] text-small ${
-                    tab === key ? 'bg-bg text-fg ring-1 ring-border' : 'text-fg-muted'
+                  className={`h-8 flex-1 rounded-[8px] text-small font-medium transition-colors duration-150 ${
+                    tab === key ? 'bg-bg-elevated text-fg shadow-xs ring-1 ring-border' : 'text-fg-muted hover:text-fg'
                   }`}
                 >
                   {key === 'passage' ? t.passageTab : t.pageTab}
@@ -319,7 +319,7 @@ export function SourceSection({
                     )}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md border border-border-strong bg-bg px-3 text-[13.5px] font-medium hover:bg-bg-subtle"
+                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-[10px] border border-border-strong bg-bg-elevated px-3 text-[13.5px] font-medium transition-colors hover:border-primary-border hover:bg-bg-muted"
                   >
                     {t.openGazette}
                     <ExternalLink size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
@@ -422,13 +422,13 @@ export function SidePanel({
         <div
           aria-hidden
           onClick={sheet.onClose}
-          className="absolute inset-0 bg-[rgb(26_28_27/0.24)] animate-[fade_160ms_ease-out]"
+          className="absolute inset-0 bg-scrim animate-[fade_160ms_ease-out]"
         />
         <div
           role="dialog"
           aria-modal="true"
           aria-label={sheet.title}
-          className="absolute inset-x-0 top-14 bottom-0 flex flex-col rounded-t-2xl bg-bg-subtle shadow-pop animate-[sheet_220ms_var(--ease-atelier)]"
+          className="absolute inset-x-0 top-14 bottom-0 flex flex-col rounded-t-2xl border-t border-border bg-bg-subtle shadow-pop animate-[sheet_220ms_var(--ease-atelier)]"
         >
           <i aria-hidden className="mt-2 mb-1 h-1 w-10 self-center rounded-full bg-border-strong" />
           <div className="flex shrink-0 items-center justify-between border-b border-border ps-4 pe-2 pb-1">
@@ -451,20 +451,25 @@ export function SidePanel({
     )
   }
 
-  // From 768px to 1023px the panel floats over the page with a scrim; from 1024px it sits beside it.
+  // From 768px to 1023px (and up to 1279px when drafting) the panel floats over the page with a scrim.
   const close = onClose ?? dismiss
+  const floatUntilXl = Boolean(onClose)
   return (
     <>
       {close && (
         <div
           aria-hidden
           onClick={close}
-          className="fixed inset-0 z-30 hidden bg-[rgb(26_28_27/0.18)] md:block lg:hidden"
+          className={`fixed inset-0 z-30 hidden bg-scrim md:block ${floatUntilXl ? 'xl:hidden' : 'lg:hidden'}`}
         />
       )}
       <aside
         role="complementary"
-        className="hidden shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle md:flex max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-40 max-lg:w-[380px] max-lg:shadow-pop lg:w-[380px]"
+        className={`hidden shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle md:flex ${
+          floatUntilXl
+            ? 'max-xl:fixed max-xl:inset-y-0 max-xl:end-0 max-xl:z-40 max-xl:w-[min(380px,90vw)] max-xl:shadow-pop xl:w-[380px]'
+            : 'max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-40 max-lg:w-[min(380px,90vw)] max-lg:shadow-pop lg:w-[340px] xl:w-[380px]'
+        }`}
       >
         {close && (
           <div

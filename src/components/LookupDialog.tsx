@@ -67,7 +67,7 @@ export function LookupDialog({
   const p = view?.passage
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-center bg-[rgb(26_28_27/0.18)] pt-3 md:pt-[140px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim px-4 pt-[min(12vh,120px)] backdrop-blur-[2px] animate-[fade_160ms_ease-out]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -75,9 +75,9 @@ export function LookupDialog({
         aria-modal="true"
         aria-label={t.homeCards.lookup.title}
         onKeyDown={onKey}
-        className="h-max w-[600px] max-w-[calc(100vw-32px)] overflow-hidden rounded-xl border border-border bg-bg shadow-pop"
+        className="max-h-[80vh] w-[600px] max-w-full overflow-y-auto rounded-2xl border border-border bg-bg-elevated shadow-pop animate-[dialog-in_180ms_var(--ease-atelier)]"
       >
-        <div className="flex h-[52px] items-center gap-2.5 border-b border-bg-active px-4 focus-within:border-border-strong">
+        <div className="flex h-[52px] items-center gap-2.5 border-b border-border px-4 focus-within:border-primary-border">
           <Search size={16} strokeWidth={1.6} className="shrink-0 text-fg-muted" />
           <input
             ref={input}
@@ -87,10 +87,10 @@ export function LookupDialog({
             placeholder={t.lookupPlaceholder}
             dir={value ? 'ltr' : undefined}
             spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[16px] outline-none md:text-[14px] placeholder:font-sans placeholder:text-fg-muted"
+            className="min-w-0 flex-1 bg-transparent font-mono text-[16px] text-fg outline-none placeholder:font-sans placeholder:text-fg-muted md:text-[14px]"
           />
           {valid && !current && <Spinner />}
-          <kbd className="rounded-sm border border-border px-1.5 font-mono text-[12px] text-fg-muted">Esc</kbd>
+          <kbd className="rounded-sm border border-border bg-bg-subtle px-1.5 font-mono text-[12px] text-fg-muted">Esc</kbd>
         </div>
 
         {(p || current?.error || (id && !valid)) && (
@@ -122,7 +122,7 @@ export function LookupDialog({
           </div>
         )}
 
-        <div className="border-t border-bg-active px-4 py-2.5 text-caption text-fg-muted">{t.lookupNote}</div>
+        <div className="border-t border-border px-4 py-2.5 text-caption text-fg-muted">{t.lookupNote}</div>
       </div>
     </div>
   )
@@ -143,8 +143,8 @@ function Row({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center justify-between gap-3 rounded-[8px] p-2.5 text-start text-[14px] hover:bg-bg-muted ${
-        active ? 'bg-bg-muted' : ''
+      className={`flex items-center justify-between gap-3 rounded-[9px] p-2.5 text-start text-[14px] transition-colors duration-150 hover:bg-bg-muted ${
+        active ? 'bg-primary-tint/70 text-fg' : ''
       }`}
     >
       <span className="min-w-0">{children}</span>

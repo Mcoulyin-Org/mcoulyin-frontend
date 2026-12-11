@@ -64,20 +64,20 @@ export function Composer({
             e.preventDefault()
             choose(e.dataTransfer.files[0])
           }}
-          className="mb-3 flex min-h-[88px] items-center justify-center rounded-2xl border border-dashed border-border-strong bg-bg px-4 py-4"
+          className="mb-3 flex min-h-[80px] items-center justify-center rounded-2xl border border-dashed border-border-strong bg-bg-elevated/90 px-4 py-3.5 transition-colors hover:border-primary-border"
         >
           {file ? (
-            <span className="flex items-center gap-2 text-body">
-              <FileText size={18} strokeWidth={1.6} className="text-fg-icon" />
-              <bdi className="font-medium">{file.name}</bdi>
-              <span className="text-caption text-fg-muted">
+            <span className="flex max-w-full items-center gap-2 text-body">
+              <FileText size={18} strokeWidth={1.6} className="shrink-0 text-primary" />
+              <bdi className="truncate font-medium">{file.name}</bdi>
+              <span className="shrink-0 text-caption text-fg-muted">
                 · <bdi>{t.fileSize(Math.ceil(file.size / 1024))}</bdi>
               </span>
               <button
                 type="button"
                 aria-label={t.removeFile}
                 onClick={() => setFile(null)}
-                className="ms-1 rounded-md p-1 text-fg-muted hover:bg-bg-muted"
+                className="ms-1 shrink-0 rounded-md p-1 text-fg-muted transition-colors hover:bg-bg-muted hover:text-fg"
               >
                 <X size={16} strokeWidth={1.6} />
               </button>
@@ -86,9 +86,9 @@ export function Composer({
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="flex items-center gap-2 text-body text-fg-muted hover:text-fg"
+              className="flex flex-wrap items-center justify-center gap-2 text-body text-fg-muted transition-colors hover:text-fg"
             >
-              <Upload size={18} strokeWidth={1.6} />
+              <Upload size={18} strokeWidth={1.6} className="text-primary" />
               {t.upload}
               <span className="text-primary underline underline-offset-2">{t.chooseFile}</span>
             </button>
@@ -105,8 +105,8 @@ export function Composer({
           />
         </div>
       )}
-      {fileError && <p className="mb-2 text-small text-fg">{fileError}</p>}
-      <div className="flex items-end gap-2 rounded-2xl border border-border bg-bg-subtle px-4 py-3 focus-within:border-border-strong">
+      {fileError && <p className="mb-2 text-small text-danger">{fileError}</p>}
+      <div className="flex items-end gap-2 rounded-2xl border border-border bg-bg-elevated/95 px-4 py-3 shadow-card transition-colors duration-150 focus-within:border-primary-border">
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -115,13 +115,13 @@ export function Composer({
           rows={mode === 'brief' ? 3 : 1}
           placeholder={placeholder ?? t.placeholder[mode]}
           aria-label={placeholder ?? t.placeholder[mode]}
-          className="max-h-[160px] min-h-[24px] flex-1 resize-none bg-transparent text-[16px] leading-6 outline-none md:text-[15.5px] placeholder:text-fg-muted rtl:leading-7"
+          className="max-h-[160px] min-h-[24px] flex-1 resize-none bg-transparent text-[16px] leading-6 text-fg outline-none placeholder:text-fg-muted md:text-[15.5px] rtl:leading-7"
         />
         {running ? (
           <button
             type="button"
             onClick={onStop}
-            className="flex h-9 items-center gap-1.5 rounded-md border border-border-strong bg-bg px-3 text-small hover:bg-bg-subtle"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-border-strong bg-bg-subtle px-3 text-small text-fg transition-colors hover:bg-bg-muted"
           >
             <Square size={12} strokeWidth={2} fill="currentColor" />
             {t.stop}
@@ -132,7 +132,7 @@ export function Composer({
             disabled={!ready}
             aria-label={t.send}
             title={mode === 'document' && !file ? t.fileRequired : t.send}
-            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-white transition-colors duration-[120ms] hover:bg-primary-hover disabled:bg-bg-muted disabled:text-fg-muted"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-bg text-on-primary transition-colors duration-150 hover:bg-primary-bg-hover active:scale-[0.97] disabled:bg-bg-muted disabled:text-fg-muted"
           >
             <ArrowUp size={18} strokeWidth={1.8} />
           </button>
