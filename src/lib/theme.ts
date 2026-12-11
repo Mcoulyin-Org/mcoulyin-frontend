@@ -25,6 +25,15 @@ function applyTheme(theme: Theme) {
   if (meta) meta.content = theme === 'dark' ? '#0a110e' : '#fcfdfb'
 }
 
+export interface ThemeToggleOrigin {
+  x: number
+  y: number
+}
+
+type ViewTransitionDoc = Document & {
+  startViewTransition?: (update: () => void) => { ready: Promise<void> }
+}
+
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(readInitialTheme)
 
@@ -37,6 +46,44 @@ export function useTheme() {
     }
   }, [theme])
 
-  const toggle = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  const toggle = (origin?: ThemeToggleOrigin) => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark'
+    const doc = document as ViewTransitionDoc
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (!doc.startViewTransition || reduced) {
+      setTheme(next)
+      return
+    }
+
+    const x = origin?.x ?? window.innerWidth / 2
+    const y = origin?.y ?? window.innerHeight / 2
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    )
+
+    const transition = doc.startViewTransition(() => {
+      applyTheme(next)
+      setTheme(next)
+    })
+
+    void transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 420,
+          easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      )
+    })
+  }
+
   return [theme, toggle] as const
 }
