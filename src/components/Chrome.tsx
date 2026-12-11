@@ -289,7 +289,8 @@ export function Sidebar({
   theme: Theme
   open: boolean
   onToggleOpen: () => void
-  mode: Mode
+  /** The mode to highlight; null when none is (a task reopened from the history). */
+  mode: Mode | null
   showHistory: boolean
   history: Conversation[]
   activeChatId: string | null
@@ -513,12 +514,13 @@ export function MobileNav({
   onChooseMode,
 }: {
   lang: Lang
-  mode: Mode
+  /** The mode to highlight; null when none is (a task reopened from the history). */
+  mode: Mode | null
   showHistory: boolean
   onChooseMode: (mode: Mode) => void
 }) {
   const t = COPY[lang]
-  const index = showHistory ? -1 : MODES.indexOf(mode)
+  const index = showHistory || !mode ? -1 : MODES.indexOf(mode)
   // On the history page no mode is current: the pill fades where it was instead of jumping.
   const [last, setLast] = useState(Math.max(index, 0))
   if (index >= 0 && index !== last) setLast(index)
@@ -580,7 +582,8 @@ export function HistoryDrawer({
 }: {
   lang: Lang
   theme: Theme
-  mode: Mode
+  /** The mode to highlight; null when none is (a task reopened from the history). */
+  mode: Mode | null
   showHistory: boolean
   history: Conversation[]
   activeChatId: string | null

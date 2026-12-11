@@ -78,6 +78,8 @@ export default function App() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [lookupOpen, setLookupOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  // A conversation reopened from the history highlights its entry there, not a mode in the navigation.
+  const [reopened, setReopened] = useState(false)
   const [history, setHistory] = useState<Conversation[]>(loadConversations)
   const [sidebarOpen, toggleSidebar] = useSidebarOpen()
   const [theme, toggleTheme] = useTheme()
@@ -116,6 +118,7 @@ export default function App() {
   const hasPanel = !showHistory && (drafting ? !!openId : hasRuns || !!openId)
   const checkStart = mode === 'document' && !hasRuns
   const home = mode === 'question' && !hasRuns
+  const navMode = reopened ? null : mode
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -181,6 +184,7 @@ export default function App() {
     setOpenId(null)
     setDraft('')
     setMode('question')
+    setReopened(false)
   }
 
   const toggleLang = () => setLang(lang === 'fr' ? 'ar' : 'fr')
@@ -202,6 +206,7 @@ export default function App() {
     controller.current?.abort()
     setShowHistory(false)
     setMode(conv.kind)
+    setReopened(true)
     setOpenId(null)
     setPanelOpen(panelHasRoom())
     activeChatIdRef.current = conv.id
@@ -300,7 +305,7 @@ export default function App() {
         theme={theme}
         open={sidebarOpen}
         onToggleOpen={toggleSidebar}
-        mode={mode}
+        mode={navMode}
         showHistory={showHistory}
         history={history}
         activeChatId={activeChatId}
@@ -488,12 +493,12 @@ export default function App() {
           </SidePanel>
         )}
       </div>
-      <MobileNav lang={lang} mode={mode} showHistory={showHistory} onChooseMode={chooseMode} />
+      <MobileNav lang={lang} mode={navMode} showHistory={showHistory} onChooseMode={chooseMode} />
       {drawerOpen && (
         <HistoryDrawer
           lang={lang}
           theme={theme}
-          mode={mode}
+          mode={navMode}
           showHistory={showHistory}
           history={history}
           activeChatId={activeChatId}
