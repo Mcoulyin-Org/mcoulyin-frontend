@@ -1,0 +1,97 @@
+// The two calls the UI makes. Mock mode answers from mock.ts with the same shapes and timing.
+
+import { API_BASE, API_KEY, USE_MOCK } from '../config'
+import { ApiError } from './errors'
+import { mockPassage, mockRunTask } from './mock'
+import type { PassageView, TaskInput, TaskResult, TraceStep } from './types'
+
+export { ApiError }
+
+/** Run a task: `onStep` gets each step as the agent adds it, then the result resolves. */
+export async function runTask(
+  input: TaskInput,
+  onStep: (step: TraceStep) => void,
+  signal?: AbortSignal,
+): Promise<TaskResult> {
+  if (USE_MOCK) return mockRunTask(input, onStep, signal)
+  const headers: Record<string, string> = { Accept: 'text/event-stream' }
+  if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`
+  let response: Response
+  if (input.kind === 'document') {
+    const form = new FormData()
+    form.append('file', input.file)
+    if (input.instruction) form.append('instruction', input.instruction)
+    response = await fetch(`${API_BASE}/api/v1/tasks/document`, {
+      method: 'POST',
+      headers,
+      body: form,
+      signal,
+    })
+  } else {
+    const { kind, ...body } = input
+    void kind
+    response = await fetch(`${API_BASE}/api/v1/tasks`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+    })
+  }
+  if (!response.ok || !response.body) throw await apiError(response)
+  return readEvents(response.body, onStep)
+}
+
+/** A passage, its whole article and its twin in the other edition. */
+export async function getPassage(id: string, signal?: AbortSignal): Promise<PassageView> {
+  if (USE_MOCK) return mockPassage(id)
+  const response = await fetch(`${API_BASE}/api/v1/passages/${encodeURIComponent(id)}`, { signal })
+  if (!response.ok) throw await apiError(response)
+  return response.json()
+}
+
+/** Our copy of the gazette page (pdf_url is relative to the API). */
+export function gazetteUrl(pdfUrl: string): string {
+  return `${API_BASE}${pdfUrl}`
+}
+
+async function apiError(response: Response): Promise<ApiError> {
+  let message = response.statusText
+  try {
+    const body = await response.json()
+    message = typeof body.detail === 'string' ? body.detail : (body.error?.message ?? message)
+  } catch {
+    // not JSON: keep the status text
+  }
+  return new ApiError(response.status, message)
+}
+
+async function readEvents(
+  body: ReadableStream<Uint8Array>,
+  onStep: (step: TraceStep) => void,
+): Promise<TaskResult> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n')
+    let end: number
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, end)
+      buffer = buffer.slice(end + 2)
+      let event = 'message'
+      const data: string[] = []
+      for (const line of block.split('\n')) {
+        if (line.startsWith('event:')) event = line.slice(6).trim()
+        else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''))
+      }
+      if (!data.length) continue
+      const payload = JSON.parse(data.join('\n'))
+      if (event === 'step') onStep(payload)
+      else if (event === 'done') return payload
+      else if (event === 'error') throw new ApiError(500, payload.error?.message ?? 'error')
+    }
+  }
+  throw new ApiError(500, 'The stream ended before the result.')
+}

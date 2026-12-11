@@ -1,0 +1,156 @@
+@import 'tailwindcss';
+
+/* Design.md §3 (colour), §4 (type), §5 (radius, motion). Light theme only in v1. */
+@theme {
+  --color-bg: #ffffff;
+  --color-bg-subtle: #fafaf8;
+  --color-bg-muted: #f1f1ee;
+  --color-bg-segment: #efefeb;
+  --color-bg-active: #ecece8;
+  --color-border: #e6e6e2;
+  --color-border-strong: #d7d7d2;
+  --color-fg: #1a1c1b;
+  --color-fg-muted: #6b6f6c;
+  --color-fg-icon: #3d403e;
+  --color-primary: #0e5a43;
+  --color-primary-hover: #08402f;
+  --color-primary-tint: #e7f0ec;
+  --color-primary-border: #9cc2b2;
+  --color-ink: #1a1c1b;
+  --color-ink-hover: #2a2d2b;
+  --color-danger: #b42318;
+  --color-missing: #8a5a12;
+  --color-missing-fg: #6e470d;
+
+  --radius-xs: 5px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+
+  --font-sans: 'Instrument Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-law: 'Noto Serif', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --ease-atelier: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-pop: 0 8px 24px rgb(26 28 27 / 0.08);
+}
+
+:root {
+  /* Type tokens, swapped for Arabic below (Design.md §4.3: never reuse Latin line heights) */
+  --t-body-lg: 15.5px;
+  --t-body-lg-lh: 27px;
+  --t-body: 14.5px;
+  --t-body-lh: 22px;
+  --t-small: 13.5px;
+  --t-small-lh: 20px;
+  --t-law-quote: 14.5px;
+  --t-law-quote-lh: 24px;
+  --t-law-body: 15px;
+  --t-law-body-lh: 26px;
+  --t-display: 34px;
+  --t-display-lh: 40px;
+}
+
+:root:lang(ar) {
+  --font-sans: 'IBM Plex Sans Arabic', 'Instrument Sans', system-ui, sans-serif;
+  --t-body-lg: 16.5px;
+  --t-body-lg-lh: 32px;
+  --t-body: 15.5px;
+  --t-body-lh: 28px;
+  --t-small: 14px;
+  --t-small-lh: 24px;
+  --t-display: 32px;
+  --t-display-lh: 52px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: var(--t-body);
+  line-height: var(--t-body-lh);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer utilities {
+  .text-body-lg {
+    font-size: var(--t-body-lg);
+    line-height: var(--t-body-lg-lh);
+  }
+  .text-body {
+    font-size: var(--t-body);
+    line-height: var(--t-body-lh);
+  }
+  .text-small {
+    font-size: var(--t-small);
+    line-height: var(--t-small-lh);
+  }
+  .text-caption {
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+  .text-display {
+    font-size: var(--t-display);
+    line-height: var(--t-display-lh);
+    font-weight: 500;
+  }
+  /* Law as published and drafts: serif in French, Naskh in Arabic, whatever the UI language */
+  .law {
+    font-family: var(--font-law);
+    font-size: var(--t-law-quote);
+    line-height: var(--t-law-quote-lh);
+  }
+  .law:lang(ar) {
+    font-family: 'Noto Naskh Arabic', 'Noto Serif', serif;
+    font-size: 17px;
+    line-height: 32px;
+  }
+  .law-body {
+    font-family: var(--font-law);
+    font-size: var(--t-law-body);
+    line-height: var(--t-law-body-lh);
+  }
+  .law-body:lang(ar) {
+    font-family: 'Noto Naskh Arabic', 'Noto Serif', serif;
+    font-size: 17px;
+    line-height: 34px;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse-tint {
+  0% {
+    background-color: var(--color-primary-tint);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
