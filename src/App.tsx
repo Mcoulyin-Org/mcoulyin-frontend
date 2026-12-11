@@ -17,6 +17,7 @@ import { CheckStart } from './components/CheckStart'
 import { Composer } from './components/Composer'
 import { DraftWorkspace } from './components/DraftWorkspace'
 import { Home } from './components/Home'
+import { TaskError } from './components/TaskError'
 import { LookupDialog } from './components/LookupDialog'
 import { FindingTag, Logo, Spinner } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
@@ -28,7 +29,7 @@ interface Run {
   input: TaskInput
   steps: TraceStep[]
   result: TaskResult | null
-  error: string | null
+  error: Error | null
 }
 
 const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
@@ -99,7 +100,7 @@ export default function App() {
       setRun((r) => (r && r.input === input ? { ...r, steps: result.trace.steps, result } : r))
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
-      setRun((r) => (r && r.input === input ? { ...r, error: (e as Error).message } : r))
+      setRun((r) => (r && r.input === input ? { ...r, error: e as Error } : r))
     }
   }
 
@@ -367,20 +368,10 @@ function Thread({
           {!result && !run.error && <Spinner />}
           <span>{status}</span>
         </div>
-        {run.error && (
-          <div className="text-body">
-            {t.error}{' '}
-            <button type="button" onClick={onRetry} className="text-primary underline underline-offset-2">
-              {t.retry}
-            </button>
-            <p className="mt-1 text-caption text-fg-muted" dir="ltr">
-              {run.error}
-            </p>
-          </div>
-        )}
+        {run.error && <TaskError error={run.error} lang={lang} onRetry={onRetry} />}
         {result && ctx && outcome !== 'answered' && (
           <div className="space-y-2">
-            <FindingTag status="refused" label={t.refusedHeader} />
+            <FindingTag status="refused" label={outcome === 'refused' ? t.refusedHeader : t.fallbackHeader} />
             <p className="text-body-lg">{result.record.answer}</p>
           </div>
         )}
