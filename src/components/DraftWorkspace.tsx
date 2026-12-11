@@ -10,7 +10,7 @@ import { CitedMarkdown, CitedText, type CiteContext } from './CitedText'
 import { Composer } from './Composer'
 import { ProgressSteps } from './SidePanel'
 import { TaskError } from './TaskError'
-import { FindingTag, Logo, PlaceholderToken, Spinner } from './ui'
+import { CopyButton, FindingTag, Logo, PlaceholderToken, Spinner, UserMessageBubble } from './ui'
 
 export interface DraftRun {
   id: string
@@ -197,9 +197,14 @@ function Conversation({
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <p dir="auto" className="max-w-[min(340px,88%)] self-end rounded-2xl border border-border bg-bg-elevated px-4 py-3 text-body whitespace-pre-wrap shadow-card">
-        {brief}
-      </p>
+      <UserMessageBubble
+        copyText={brief}
+        copyLabel={t.copyMessage}
+        copiedLabel={t.copied}
+        className="max-w-[min(340px,88%)] self-end"
+      >
+        <span dir="auto">{brief}</span>
+      </UserMessageBubble>
 
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2.5 text-small text-fg-muted">
@@ -217,6 +222,11 @@ function Conversation({
           <p className="text-body" lang={resultLang} dir={resultDir}>
             {result.record.answer}
           </p>
+          {result.record.answer && (
+            <div className="pt-1">
+              <CopyButton text={result.record.answer} label={t.copy} copiedLabel={t.copied} />
+            </div>
+          )}
         </div>
       )}
 

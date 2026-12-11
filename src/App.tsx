@@ -16,7 +16,7 @@ import { TaskError } from './components/TaskError'
 import { LookupDialog } from './components/LookupDialog'
 import { Splash } from './components/Splash'
 import { HistoryDrawer, MobileHeader, MobileNav, Sidebar } from './components/Chrome'
-import { FindingTag, Logo, Spinner } from './components/ui'
+import { CopyButton, FindingTag, Logo, Spinner, UserMessageBubble } from './components/ui'
 import { APP_NAME } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
 import { formatRefs, segment, sourceList, type Source } from './lib/citations'
@@ -554,7 +554,12 @@ function Thread({
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <div className="max-w-[min(520px,88%)] rounded-2xl border border-border bg-bg-elevated px-4 py-3 text-body whitespace-pre-wrap shadow-card">
+        <UserMessageBubble
+          copyText={request}
+          copyLabel={t.copyMessage}
+          copiedLabel={t.copied}
+          className="max-w-[min(520px,88%)]"
+        >
           {input.kind === 'document' && (
             <div className="mb-1.5 flex items-center gap-2 rounded-md border border-border bg-bg-subtle px-2.5 py-1.5 text-small">
               <FileCheck size={16} strokeWidth={1.6} className="shrink-0 text-primary" />
@@ -562,7 +567,7 @@ function Thread({
             </div>
           )}
           {request && <span dir="auto">{request}</span>}
-        </div>
+        </UserMessageBubble>
       </div>
 
       <div>
@@ -598,6 +603,11 @@ function Thread({
             {result.trace.task_kind === 'question' && <AnswerBody result={result} ctx={ctx} />}
             {result.trace.task_kind === 'document' && <FindingsBody result={result} lang={lang} ctx={ctx} />}
           </>
+        )}
+        {result && result.record.answer && (
+          <div className="mt-3 flex items-center">
+            <CopyButton text={result.record.answer} label={t.copy} copiedLabel={t.copied} />
+          </div>
         )}
         {/* Phones keep sources and steps in a sheet (M-FR-Answer) */}
         {result && (
