@@ -14,18 +14,18 @@ function Section({ title, meta, children }: { title: string; meta?: ReactNode; c
   const [open, setOpen] = useState(true)
   return (
     <section className="border-b border-border">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between px-4 py-3 text-start"
-      >
-        <span className="text-[14px] leading-5 font-semibold">{title}</span>
-        <span className="flex items-center gap-1 text-[13px] text-fg-muted">
-          {meta}
-          <ChevronDown size={14} strokeWidth={1.6} className={open ? '' : '-rotate-90 rtl:rotate-90'} />
-        </span>
-      </button>
+      <div className="flex w-full items-center justify-between gap-2 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-start"
+        >
+          <span className="text-[14px] leading-5 font-semibold">{title}</span>
+          <ChevronDown size={14} strokeWidth={1.6} className={`text-fg-muted ${open ? '' : '-rotate-90 rtl:rotate-90'}`} />
+        </button>
+        {meta && <span className="flex shrink-0 items-center gap-1 text-[13px] text-fg-muted">{meta}</span>}
+      </div>
       {open && <div className="px-4 pb-4">{children}</div>}
     </section>
   )
@@ -52,8 +52,8 @@ export function ProgressSteps({
             <span className="text-fg-muted line-through decoration-fg-muted/40">
               {t.stepNames[step.kind] ?? step.kind}
             </span>
-            <span className="block truncate text-caption text-fg-muted" dir="ltr" title={step.title}>
-              {step.title}
+            <span className="block truncate text-caption text-fg-muted" title={step.title}>
+              <bdi dir="ltr">{step.title}</bdi>
             </span>
           </span>
         </li>
@@ -113,9 +113,11 @@ function GazettePage({ passage, lang, hidden }: { passage: Passage; lang: Lang; 
         hidden={hidden}
         className="flex h-[420px] items-center justify-center rounded-md border border-dashed border-border-strong bg-bg px-6 text-center text-small text-fg-muted"
       >
-        {passage.pdf_file} · p. {passage.page_start}
-        <br />
-        (mock)
+        <span>
+          <bdi dir="ltr">{passage.pdf_file}</bdi> · {t.pageShort} {passage.page_start}
+          <br />
+          <bdi dir="ltr">(mock)</bdi>
+        </span>
       </div>
     )
   return (
@@ -200,26 +202,28 @@ export function SourceSection({
 
   const meta =
     position >= 0 ? (
-      <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-        <span
-          role="button"
-          tabIndex={0}
-          aria-label="‹"
+      <span className="flex items-center gap-0.5">
+        <button
+          type="button"
+          disabled={position <= 0}
+          aria-label={t.prevSource}
           onClick={() => page(-1)}
-          className={`rounded p-0.5 ${position > 0 ? 'hover:bg-bg-muted' : 'opacity-30'}`}
+          className="rounded p-0.5 hover:bg-bg-muted disabled:pointer-events-none disabled:opacity-30"
         >
           <ChevronLeft size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
-        </span>
-        {position + 1} / {sources.length}
-        <span
-          role="button"
-          tabIndex={0}
-          aria-label="›"
+        </button>
+        <bdi dir="ltr">
+          {position + 1} / {sources.length}
+        </bdi>
+        <button
+          type="button"
+          disabled={position >= sources.length - 1}
+          aria-label={t.nextSource}
           onClick={() => page(1)}
-          className={`rounded p-0.5 ${position < sources.length - 1 ? 'hover:bg-bg-muted' : 'opacity-30'}`}
+          className="rounded p-0.5 hover:bg-bg-muted disabled:pointer-events-none disabled:opacity-30"
         >
           <ChevronRight size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
-        </span>
+        </button>
       </span>
     ) : null
 
@@ -240,9 +244,11 @@ export function SourceSection({
         {error && (
           <div className="rounded-md border border-dashed border-border-strong px-3 py-4 text-small">
             {error}
-            <bdi dir="ltr" className="mt-1 block font-mono text-[12px] text-fg-muted">
-              {passageId}
-            </bdi>
+            <div className="mt-1">
+              <bdi dir="ltr" className="font-mono text-[12px] text-fg-muted">
+                {passageId}
+              </bdi>
+            </div>
           </div>
         )}
         {!error && !view && (
@@ -270,7 +276,11 @@ export function SourceSection({
             </div>
             {tab === 'passage' && (
               <>
-                <p className="text-[13px] leading-5 font-semibold" lang={view.passage.language}>
+                <p
+                  className="text-[13px] leading-5 font-semibold"
+                  lang={view.passage.language}
+                  dir={view.passage.language === 'ar' ? 'rtl' : 'ltr'}
+                >
                   {view.passage.text_title}
                 </p>
                 <PassageQuote view={view} activeId={passageId} />
@@ -318,10 +328,14 @@ export function SourceSection({
         <Section title={t.properties}>
           <div className="space-y-0.5">
             <PropertyRow label={t.text}>
-              <bdi>{view.passage.citation_text}</bdi>
+              <bdi lang={view.passage.language} dir={view.passage.language === 'ar' ? 'rtl' : 'ltr'}>
+                {view.passage.citation_text}
+              </bdi>
             </PropertyRow>
             <PropertyRow label={t.article}>
-              <bdi>{view.passage.article_label}</bdi>
+              <bdi lang={view.passage.language} dir={view.passage.language === 'ar' ? 'rtl' : 'ltr'}>
+                {view.passage.article_label}
+              </bdi>
             </PropertyRow>
             <PropertyRow label={t.passage}>
               <span className="flex items-center gap-1">

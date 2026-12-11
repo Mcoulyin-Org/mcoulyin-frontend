@@ -22,8 +22,8 @@ import { LookupDialog } from './components/LookupDialog'
 import { FindingTag, Logo, Spinner } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
-import { segment, sourceList, type Source } from './lib/citations'
-import { finalDetail } from './lib/result'
+import { formatRefs, segment, sourceList, type Source } from './lib/citations'
+import { finalDetail, orderFindings } from './lib/result'
 
 interface Run {
   input: TaskInput
@@ -37,8 +37,8 @@ const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil
 /** Every text that carries citations, so markers are numbered once, in reading order. */
 function citedTexts(result: TaskResult): string[] {
   if (result.trace.task_kind === 'document') {
-    const findings = finalDetail<{ findings: Finding[] }>(result)?.findings ?? []
-    return findings.map((f) => `(${f.citations.map((c) => `${c.text}, art. ${c.article === '1' ? '1er' : c.article}`).join(' ; ')})`)
+    const findings = orderFindings(finalDetail<{ findings: Finding[] }>(result)?.findings ?? [])
+    return findings.map((f) => `(${formatRefs(f.citations, result.trace.language)})`)
   }
   if (result.trace.task_kind === 'brief') {
     const draft = finalDetail<DraftResult>(result)
@@ -146,6 +146,7 @@ export default function App() {
         activeId: openId,
         onOpen: openSource,
         label: t.source,
+        language: run.result.trace.language,
       }
     : null
 
@@ -358,7 +359,7 @@ function Thread({
               <bdi>{input.file.name}</bdi>
             </div>
           )}
-          {request}
+          {request && <span dir="auto">{request}</span>}
         </div>
       </div>
 
@@ -372,7 +373,13 @@ function Thread({
         {result && ctx && outcome !== 'answered' && (
           <div className="space-y-2">
             <FindingTag status="refused" label={outcome === 'refused' ? t.refusedHeader : t.fallbackHeader} />
-            <p className="text-body-lg">{result.record.answer}</p>
+            <p
+              className="text-body-lg"
+              lang={result.trace.language}
+              dir={result.trace.language === 'ar' ? 'rtl' : 'ltr'}
+            >
+              {result.record.answer}
+            </p>
           </div>
         )}
         {result && ctx && outcome === 'answered' && (

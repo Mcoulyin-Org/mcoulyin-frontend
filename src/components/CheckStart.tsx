@@ -110,6 +110,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
           rows={2}
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
+          dir={instruction ? 'auto' : undefined}
           placeholder={t.whatToCheckExample}
           className="resize-none rounded-md border border-border px-3 py-2.5 text-[14.5px] leading-[22px] outline-none placeholder:text-fg-muted focus:border-border-strong"
         />

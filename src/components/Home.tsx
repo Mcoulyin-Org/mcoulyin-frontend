@@ -55,6 +55,7 @@ export function Home({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKey}
+            dir={draft ? 'auto' : undefined}
             rows={2}
             autoFocus
             placeholder={t.placeholder.question}

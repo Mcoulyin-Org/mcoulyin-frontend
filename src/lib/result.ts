@@ -1,4 +1,13 @@
-import type { TaskResult } from '../api/types'
+import type { Finding, TaskResult } from '../api/types'
+
+/** Order findings as displayed (Design.md §8.7): non-compliant, missing, then satisfied. */
+export function orderFindings(findings: Finding[]): Finding[] {
+  return [
+    ...findings.filter((f) => f.status === 'contradicted'),
+    ...findings.filter((f) => f.status === 'missing'),
+    ...findings.filter((f) => f.status === 'satisfied'),
+  ]
+}
 
 /** The ready-to-show result of a check or draft task: its last step, kind `answer`. */
 export function finalDetail<T>(result: TaskResult): T | null {
