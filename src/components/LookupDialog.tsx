@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { getPassage } from '../api/client'
 import { PASSAGE_ID_RE, type PassageView } from '../api/types'
 import { COPY, type Lang } from '../i18n'
+import { describeError } from '../lib/errors'
 import { Spinner } from './ui'
 
 export function LookupDialog({
@@ -39,14 +40,14 @@ export function LookupDialog({
         .catch((e) => {
           if (e.name === 'AbortError') return
           const unknown = e.status === 404 || e.status === 422
-          setLoaded({ id, error: unknown ? t.unknownId : String(e.message) })
+          setLoaded({ id, error: unknown ? t.unknownId : describeError(e, t) })
         })
     }, 150)
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [id, valid, t.unknownId])
+  }, [id, valid, t])
 
   const ask = () => {
     if (!view) return

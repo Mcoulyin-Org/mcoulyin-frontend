@@ -10,13 +10,14 @@ import { draftObligations, finalDetail, type Obligation } from '../lib/result'
 import { CitedMarkdown, CitedText, type CiteContext } from './CitedText'
 import { Composer } from './Composer'
 import { ProgressSteps } from './SidePanel'
+import { TaskError } from './TaskError'
 import { FindingTag, Logo, PlaceholderToken, Spinner } from './ui'
 
 export interface DraftRun {
   input: TaskInput
   steps: TraceStep[]
   result: TaskResult | null
-  error: string | null
+  error: Error | null
 }
 
 export function DraftWorkspace({
@@ -164,20 +165,10 @@ function Conversation({
         <ProgressSteps steps={run.steps} running={running} lang={lang} />
       </div>
 
-      {run.error && (
-        <div className="text-body">
-          {t.error}{' '}
-          <button type="button" onClick={onRetry} className="text-primary underline underline-offset-2">
-            {t.retry}
-          </button>
-          <p className="mt-1 text-caption text-fg-muted" dir="ltr">
-            {run.error}
-          </p>
-        </div>
-      )}
+      {run.error && <TaskError error={run.error} lang={lang} onRetry={onRetry} />}
       {result && outcome !== 'answered' && (
         <div className="space-y-2">
-          <FindingTag status="refused" label={t.refusedHeader} />
+          <FindingTag status="refused" label={outcome === 'refused' ? t.refusedHeader : t.fallbackHeader} />
           <p className="text-body">{result.record.answer}</p>
         </div>
       )}

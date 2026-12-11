@@ -7,6 +7,7 @@ import type { Passage, PassageView, TraceStep } from '../api/types'
 import { USE_MOCK } from '../config'
 import { COPY, formatDate, type Lang } from '../i18n'
 import type { Source } from '../lib/citations'
+import { describeError } from '../lib/errors'
 import { Spinner } from './ui'
 
 function Section({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
@@ -182,10 +183,10 @@ export function SourceSection({
       .catch((e) => {
         if (e.name === 'AbortError') return
         const unknown = e.status === 404 || e.status === 422
-        setLoaded({ id: passageId, error: unknown ? t.unknownId : String(e.message) })
+        setLoaded({ id: passageId, error: unknown ? t.unknownId : describeError(e, t) })
       })
     return () => controller.abort()
-  }, [passageId, t.unknownId])
+  }, [passageId, t])
 
   const current = loaded?.id === passageId ? loaded : null
   const view = current?.view ?? null

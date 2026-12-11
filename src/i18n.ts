@@ -25,7 +25,7 @@ const fr = {
   chooseFile: 'Choisir un fichier',
   fileRequired: 'Ajoutez d’abord un document.',
   tooLarge: 'Fichier trop lourd (20 Mo max)',
-  badFormat: 'Format non pris en charge (PDF, Word ou texte uniquement)',
+  badFormat: 'Format non pris en charge (PDF, Word .docx ou texte uniquement)',
   disclaimer: `${APP_NAME} informe, il ne remplace pas un avocat.`,
   collection: 'Journal officiel de la République algérienne, du 1er janvier 2020 au 30 novembre 2026.',
   running: 'En cours…',
@@ -144,6 +144,13 @@ const fr = {
   joShort: (n: number, year: number, page: number) => `JO n° ${n}/${year} · p. ${page}`,
   notAnId: 'Collez un identifiant de passage, par exemple f2025090.loi-25-9001.art5.0.',
   lookupNote: 'Sans appel au modèle.',
+  errors: {
+    offline: 'Le serveur ne répond pas. Vérifiez que le back-end tourne (make dev).',
+    auth: 'Clé d’API manquante ou refusée : renseignez VITE_API_KEY dans .env.local.',
+    rateLimit: 'Trop de demandes en peu de temps. Réessayez dans une minute.',
+    unavailable: 'Le recueil n’est pas disponible pour le moment.',
+    server: (status: number) => `Le serveur a renvoyé une erreur (${status}).`,
+  },
 }
 
 type Copy = typeof fr
@@ -163,7 +170,7 @@ const ar: Copy = {
   chooseFile: 'اختيار ملف',
   fileRequired: 'أضف وثيقة أولاً.',
   tooLarge: 'الملف كبير جداً (20 ميغابايت كحد أقصى)',
-  badFormat: 'صيغة غير مدعومة (PDF أو Word أو نص فقط)',
+  badFormat: 'صيغة غير مدعومة (PDF أو Word ‎.docx أو نص فقط)',
   disclaimer: `يقدّم ${APP_NAME} معلومات ولا يُغني عن استشارة محامٍ.`,
   collection: 'الجريدة الرسمية للجمهورية الجزائرية، من 1 يناير 2020 إلى 30 نوفمبر 2026.',
   running: 'جارٍ…',
@@ -275,6 +282,13 @@ const ar: Copy = {
   joShort: (n: number, year: number, page: number) => `ج.ر عدد ${n}/${year} · ص. ${page}`,
   notAnId: 'الصق معرّف مقطع، مثلاً f2025090.loi-25-9001.art5.0.',
   lookupNote: 'دون استدعاء النموذج.',
+  errors: {
+    offline: 'الخادم لا يستجيب. تأكد من تشغيل الواجهة الخلفية (make dev).',
+    auth: 'مفتاح API مفقود أو مرفوض: أضف VITE_API_KEY في ‎.env.local.',
+    rateLimit: 'طلبات كثيرة في وقت قصير. أعد المحاولة بعد دقيقة.',
+    unavailable: 'المجموعة غير متاحة حالياً.',
+    server: (status: number) => `أعاد الخادم خطأً (${status}).`,
+  },
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }
