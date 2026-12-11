@@ -17,8 +17,8 @@ export function TaskError({ error, lang, onRetry }: { error: Error; lang: Lang; 
             {t.retry}
           </button>
         </p>
-        <p className="mt-1 text-caption break-words text-fg-muted">
-          <bdi dir="ltr">{error.message}</bdi>
+        <p className="mt-1 text-caption break-words text-fg-muted" dir="ltr">
+          <bdi>{error.message}</bdi>
         </p>
       </div>
     </div>

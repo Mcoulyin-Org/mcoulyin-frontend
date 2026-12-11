@@ -4,7 +4,7 @@
 import type { Finding, TaskResult } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { formatRefs } from '../lib/citations'
-import { finalDetail } from '../lib/result'
+import { finalDetail, orderFindings } from '../lib/result'
 import { CitedText, type CiteContext } from './CitedText'
 import { FindingTag, WithPlaceholders } from './ui'
 
@@ -84,19 +84,15 @@ function FindingRow({
 export function FindingsBody({ result, lang, ctx }: { result: TaskResult; lang: Lang; ctx: CiteContext }) {
   const t = COPY[lang]
   const resultLang = result.trace.language
-  const findings = finalDetail<{ findings: Finding[] }>(result)?.findings ?? []
+  const findings = orderFindings(finalDetail<{ findings: Finding[] }>(result)?.findings ?? [])
   const issues = findings.filter((f) => f.status !== 'satisfied')
-  const ordered = [
-    ...issues.filter((f) => f.status === 'contradicted'),
-    ...issues.filter((f) => f.status === 'missing'),
-  ]
   const met = findings.filter((f) => f.status === 'satisfied')
   return (
     <div>
       <p className="mb-3 text-body-lg">
         {t.issuesSummary(issues.length)} · {t.satisfiedCount(met.length)}
       </p>
-      {ordered.map((f) => (
+      {issues.map((f) => (
         <FindingRow key={f.requirement} finding={f} lang={lang} resultLang={resultLang} ctx={ctx} />
       ))}
       {met.length > 0 && (

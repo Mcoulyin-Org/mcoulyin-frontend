@@ -23,7 +23,7 @@ import { FindingTag, Logo, Spinner } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
 import { formatRefs, segment, sourceList, type Source } from './lib/citations'
-import { finalDetail } from './lib/result'
+import { finalDetail, orderFindings } from './lib/result'
 
 interface Run {
   input: TaskInput
@@ -37,7 +37,7 @@ const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil
 /** Every text that carries citations, so markers are numbered once, in reading order. */
 function citedTexts(result: TaskResult): string[] {
   if (result.trace.task_kind === 'document') {
-    const findings = finalDetail<{ findings: Finding[] }>(result)?.findings ?? []
+    const findings = orderFindings(finalDetail<{ findings: Finding[] }>(result)?.findings ?? [])
     return findings.map((f) => `(${formatRefs(f.citations, result.trace.language)})`)
   }
   if (result.trace.task_kind === 'brief') {
@@ -146,6 +146,7 @@ export default function App() {
         activeId: openId,
         onOpen: openSource,
         label: t.source,
+        language: run.result.trace.language,
       }
     : null
 

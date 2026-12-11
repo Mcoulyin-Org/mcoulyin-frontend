@@ -14,18 +14,18 @@ function Section({ title, meta, children }: { title: string; meta?: ReactNode; c
   const [open, setOpen] = useState(true)
   return (
     <section className="border-b border-border">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between px-4 py-3 text-start"
-      >
-        <span className="text-[14px] leading-5 font-semibold">{title}</span>
-        <span className="flex items-center gap-1 text-[13px] text-fg-muted">
-          {meta}
-          <ChevronDown size={14} strokeWidth={1.6} className={open ? '' : '-rotate-90 rtl:rotate-90'} />
-        </span>
-      </button>
+      <div className="flex w-full items-center justify-between gap-2 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-start"
+        >
+          <span className="text-[14px] leading-5 font-semibold">{title}</span>
+          <ChevronDown size={14} strokeWidth={1.6} className={`text-fg-muted ${open ? '' : '-rotate-90 rtl:rotate-90'}`} />
+        </button>
+        {meta && <span className="flex shrink-0 items-center gap-1 text-[13px] text-fg-muted">{meta}</span>}
+      </div>
       {open && <div className="px-4 pb-4">{children}</div>}
     </section>
   )
@@ -202,40 +202,28 @@ export function SourceSection({
 
   const meta =
     position >= 0 ? (
-      <span className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-        <span
-          role="button"
-          tabIndex={0}
+      <span className="flex items-center gap-0.5">
+        <button
+          type="button"
+          disabled={position <= 0}
           aria-label={t.prevSource}
           onClick={() => page(-1)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              page(-1)
-            }
-          }}
-          className={`rounded p-0.5 ${position > 0 ? 'hover:bg-bg-muted' : 'opacity-30'}`}
+          className="rounded p-0.5 hover:bg-bg-muted disabled:pointer-events-none disabled:opacity-30"
         >
           <ChevronLeft size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
-        </span>
+        </button>
         <bdi dir="ltr">
           {position + 1} / {sources.length}
         </bdi>
-        <span
-          role="button"
-          tabIndex={0}
+        <button
+          type="button"
+          disabled={position >= sources.length - 1}
           aria-label={t.nextSource}
           onClick={() => page(1)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              page(1)
-            }
-          }}
-          className={`rounded p-0.5 ${position < sources.length - 1 ? 'hover:bg-bg-muted' : 'opacity-30'}`}
+          className="rounded p-0.5 hover:bg-bg-muted disabled:pointer-events-none disabled:opacity-30"
         >
           <ChevronRight size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
-        </span>
+        </button>
       </span>
     ) : null
 
