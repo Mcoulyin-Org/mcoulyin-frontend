@@ -53,7 +53,8 @@
   --t-display-lh: 40px;
 }
 
-:root:lang(ar) {
+:root:lang(ar),
+[lang='ar'] {
   --font-sans: 'IBM Plex Sans Arabic', 'Instrument Sans', system-ui, sans-serif;
   --t-body-lg: 16.5px;
   --t-body-lg-lh: 32px;
@@ -63,6 +64,42 @@
   --t-small-lh: 24px;
   --t-display: 32px;
   --t-display-lh: 52px;
+}
+
+/* French content inside Arabic UI keeps Latin type scale (Design.md §9) */
+:root:lang(ar) [lang='fr'] {
+  --font-sans: 'Instrument Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --t-body-lg: 15.5px;
+  --t-body-lg-lh: 27px;
+  --t-body: 14.5px;
+  --t-body-lh: 22px;
+  --t-small: 13.5px;
+  --t-small-lh: 20px;
+  --t-display: 34px;
+  --t-display-lh: 40px;
+}
+
+@layer base {
+  [lang='ar'],
+  :root:lang(ar) [lang='fr'] {
+    font-family: var(--font-sans);
+  }
+
+  /* Design.md §4.4: no letter-spacing or italics in Arabic */
+  :lang(ar) {
+    letter-spacing: normal;
+    font-style: normal;
+  }
+
+  bdi {
+    unicode-bidi: isolate;
+  }
+
+  /* Kept in @layer base so inputs with `outline-none` use their container's focus border (Design.md §8.2) */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
 
 html,
@@ -98,6 +135,10 @@ body {
     font-size: 12.5px;
     line-height: 18px;
   }
+  .text-caption:lang(ar) {
+    font-size: 13px;
+    line-height: 22px;
+  }
   .text-display {
     font-size: var(--t-display);
     line-height: var(--t-display-lh);
@@ -108,6 +149,10 @@ body {
     font-family: var(--font-law);
     font-size: var(--t-law-quote);
     line-height: var(--t-law-quote-lh);
+  }
+  .law:lang(fr),
+  .law-body:lang(fr) {
+    unicode-bidi: isolate;
   }
   .law:lang(ar) {
     font-family: 'Noto Naskh Arabic', 'Noto Serif', serif;
@@ -124,11 +169,10 @@ body {
     font-size: 17px;
     line-height: 34px;
   }
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  /* Keep Arabic placeholders shaped cleanly while LTR passage IDs stay pure mono */
+  .font-mono:lang(ar):not([dir='ltr']) {
+    font-family: 'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace;
+  }
 }
 
 @keyframes spin {
