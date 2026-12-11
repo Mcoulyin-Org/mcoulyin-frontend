@@ -30,16 +30,15 @@ Qanun (قانون, "law") is a French/Arabic workbench over the Algerian Journal
 - In running text, write "Qanun" with no colour change.
 
 ### 2.2 Mark
-- A 32 × 32 square with 8 px radius, filled with Ink `#1A1C1B`, holding the letter **م** in white (Noto Naskh Arabic 600, optically centred).
-- Variants: Ink square / white letter (default) · Cedar square / white letter · white square with 1 px border / ink letter (on Ink backgrounds, reversed).
-- Minimum size 16 px. Under 20 px, use a 4 px radius.
-- Clear space = half the mark's height on every side.
-- Don't: rotate it, outline the letter, add a gradient or shadow, put the mark inside text, or add a seal, scale or flag.
+- An outline glyph in Cedar `#0E5A43` (`--color-primary`), drawn as a single stroke on a transparent ground: no fill, no container square. Source: `Logo` in `src/components/ui.tsx` (SVG, viewBox `2 2 82 82`).
+- Sizes: 28 px in the app rail and on Home, 20 px as the assistant's avatar in the thread.
+- Minimum size 16 px. Clear space = half the mark's height on every side.
+- Don't: fill it, change its colour outside the Cedar scale, rotate it, add a gradient or shadow, put the mark inside text, or add a seal, scale or flag.
 
 ### 2.3 Lockups
 | Lockup | Use |
 |---|---|
-| Mark alone | App rail, favicon, avatar of the assistant in the thread (22 px) |
+| Mark alone | App rail (28 px), favicon, avatar of the assistant in the thread (20 px) |
 | Mark + "Qanun" (gap 10 px, wordmark 20 px) | Login, landing, exports |
 | Mark + "قانون" | Arabic UI, same rules, mark sits at inline-start |
 
