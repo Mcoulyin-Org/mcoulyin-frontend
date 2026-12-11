@@ -2,15 +2,19 @@
 
 import { API_BASE, API_KEY } from '../config'
 import { ApiError } from './errors'
-import type { PassageView, TaskInput, TaskResult, TraceStep } from './types'
+import type { HistoryMessage, PassageView, TaskInput, TaskResult, TraceStep } from './types'
 
 export { ApiError }
 
-/** Run a task: `onStep` gets each step as the agent adds it, then the result resolves. */
+/**
+ * Run a task: `onStep` gets each step as the agent adds it, then the result resolves.
+ * `history` is the chat so far (oldest first), so a follow-up question or brief keeps its context.
+ */
 export async function runTask(
   input: TaskInput,
   onStep: (step: TraceStep) => void,
   signal?: AbortSignal,
+  history: HistoryMessage[] = [],
 ): Promise<TaskResult> {
   const headers: Record<string, string> = { Accept: 'text/event-stream' }
   if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`
@@ -19,6 +23,7 @@ export async function runTask(
     const form = new FormData()
     form.append('file', input.file)
     if (input.instruction) form.append('instruction', input.instruction)
+    if (history.length) form.append('history', JSON.stringify(history))
     response = await fetch(`${API_BASE}/api/v1/tasks/document`, {
       method: 'POST',
       headers,
@@ -31,7 +36,7 @@ export async function runTask(
     response = await fetch(`${API_BASE}/api/v1/tasks`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(history.length ? { ...body, history } : body),
       signal,
     })
   }
