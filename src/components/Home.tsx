@@ -5,6 +5,9 @@ import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } 
 import type { TaskInput } from '../api/types'
 import { COPY, type Lang, type Mode } from '../i18n'
 import { ACCEPT, fileProblem } from '../lib/files'
+import { useIsPhone } from '../lib/media'
+import { LangSwitch } from './Chrome'
+import { Wordmark } from './ui'
 
 export function Home({
   lang,
@@ -26,6 +29,7 @@ export function Home({
   const t = COPY[lang]
   const text = draft.trim()
   const [hour] = useState(() => new Date().getHours())
+  const phone = useIsPhone()
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -54,24 +58,27 @@ export function Home({
   }
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto bg-bg px-4 sm:px-8">
-      <div className="flex w-full max-w-[720px] flex-col gap-6 pt-10 sm:gap-7 sm:pt-[150px]">
-        <div className="flex flex-col gap-2 text-center">
+    <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto bg-bg px-4 md:px-8">
+      {/* Phones: the name and one line in the middle, the composer last, within thumb reach */}
+      <div className="flex w-full max-w-[720px] flex-1 flex-col gap-3 md:flex-none md:gap-7 md:pt-[150px]">
+        <div className="my-auto flex flex-col items-center gap-3 pb-6 text-center md:hidden">
+          <Wordmark height={44} />
+          <p className="text-[17px] leading-7 font-medium text-fg-muted/70">{t.homeTagline}</p>
+        </div>
+        <div className="hidden flex-col gap-2 text-center md:flex">
           <h1 className="text-display tracking-[-0.02em] rtl:tracking-normal">{t.hello(hour)}</h1>
           <p className="text-[17px] text-fg-muted rtl:leading-8">{t.homeIntro}</p>
         </div>
 
         <form
           onSubmit={submit}
-          className="flex flex-col gap-3.5 rounded-2xl border border-border bg-bg-subtle px-4 pt-4 pb-3 focus-within:border-border-strong"
+          className="flex flex-col gap-3.5 rounded-2xl border border-border bg-bg-subtle focus-within:border-border-strong max-md:sticky max-md:bottom-0 max-md:mb-2 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-1 max-md:p-1.5 max-md:shadow-[0_-12px_16px_var(--color-bg)] md:px-4 md:pt-4 md:pb-3"
         >
           {file && (
-            <div className="flex max-w-full items-center gap-2 self-start rounded-md border border-border bg-bg px-2 py-1">
+            <div className="flex max-w-full items-center gap-2 self-start rounded-md border border-border bg-bg px-2 py-1 max-md:order-first max-md:mx-1 max-md:mt-0.5">
               <FileText size={15} strokeWidth={1.6} className="shrink-0 text-fg-icon" />
               <bdi className="max-w-[220px] truncate text-small font-medium">{file.name}</bdi>
-              <span className="shrink-0 text-caption text-fg-muted">
-                {t.fileSize(Math.ceil(file.size / 1024))}
-              </span>
+              <span className="shrink-0 text-caption text-fg-muted">{t.fileSize(Math.ceil(file.size / 1024))}</span>
               <button
                 type="button"
                 aria-label={t.removeFile}
@@ -88,24 +95,24 @@ export function Home({
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKey}
             dir={draft ? 'auto' : undefined}
-            rows={2}
-            autoFocus
+            rows={phone ? 1 : 2}
+            autoFocus={!phone}
             placeholder={file ? t.whatToCheckExample : t.placeholder.question}
             aria-label={file ? t.whatToCheck : t.placeholder.question}
-            className="resize-none bg-transparent p-1 text-[16px] leading-6 outline-none placeholder:text-fg-muted rtl:leading-7"
+            className="resize-none bg-transparent p-1 text-[16px] leading-6 outline-none placeholder:text-fg-muted max-md:order-2 max-md:min-w-0 max-md:flex-1 rtl:leading-7"
           />
           {fileError && (
-            <p role="alert" className="text-small text-fg">
+            <p role="alert" className="text-small text-fg max-md:order-4 max-md:w-full max-md:px-2 max-md:pb-1">
               {fileError}
             </p>
           )}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-md:contents">
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
               aria-label={t.attach}
               title={t.attach}
-              className="flex size-[34px] items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+              className="flex size-11 shrink-0 items-center justify-center rounded-md text-fg hover:bg-bg-muted max-md:order-1 md:size-[34px] md:text-fg-icon"
             >
               <Plus size={18} strokeWidth={1.7} />
             </button>
@@ -119,7 +126,11 @@ export function Home({
                 e.target.value = ''
               }}
             />
-            <div role="group" aria-label={t.modeGroup} className="flex gap-0.5 rounded-md bg-bg-segment p-0.5">
+            <div
+              role="group"
+              aria-label={t.modeGroup}
+              className="hidden gap-0.5 rounded-md bg-bg-segment p-0.5 md:flex"
+            >
               {(['question', 'document', 'brief'] as Mode[]).map((key) => (
                 <button
                   key={key}
@@ -136,22 +147,16 @@ export function Home({
                 </button>
               ))}
             </div>
-            <div className="ms-auto flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={onToggleLang}
-                aria-label={t.switchLang}
-                title={t.switchLang}
-                className="h-[30px] rounded-[8px] px-2.5 text-[13px] font-medium text-fg-muted hover:bg-bg-muted"
-              >
-                FR · ع
-              </button>
+            <div className="ms-auto flex items-center gap-2 max-md:order-3">
+              <div className="hidden md:block">
+                <LangSwitch lang={lang} onToggle={onToggleLang} tone="ink" />
+              </div>
               <button
                 type="submit"
                 disabled={!ready}
                 aria-label={t.send}
                 title={t.send}
-                className="flex size-9 items-center justify-center rounded-md bg-primary text-white transition-colors duration-[120ms] hover:bg-primary-hover disabled:bg-bg-muted disabled:text-fg-muted"
+                className="flex size-[52px] items-center justify-center rounded-[12px] bg-primary text-white transition-colors duration-[120ms] hover:bg-primary-hover disabled:bg-bg-muted disabled:text-fg-muted md:size-9 md:rounded-md"
               >
                 <ArrowRight size={18} strokeWidth={1.8} className="rtl:-scale-x-100" />
               </button>
@@ -159,7 +164,7 @@ export function Home({
           </div>
         </form>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="hidden gap-2.5 md:grid md:grid-cols-2">
           <Card
             icon={<MessageSquare size={18} strokeWidth={1.6} />}
             title={t.homeCards.ask.title}
@@ -186,7 +191,7 @@ export function Home({
           />
         </div>
       </div>
-      <p className="mt-auto mb-6 pt-8 text-center text-caption text-fg-muted">
+      <p className="mt-auto mb-6 hidden pt-8 text-center text-caption text-fg-muted md:block">
         {t.corpusLine} {t.disclaimer}
       </p>
     </main>
@@ -198,7 +203,7 @@ function Card({ icon, title, hint, onClick }: { icon: ReactNode; title: string; 
     <button
       type="button"
       onClick={onClick}
-      className="grid grid-cols-[36px_1fr_20px] items-center gap-3 rounded-lg border border-border bg-bg px-4 py-3.5 text-start hover:bg-bg-subtle"
+      className="grid min-h-14 grid-cols-[36px_1fr_20px] items-center gap-3 rounded-lg border border-border bg-bg px-3.5 py-2 text-start hover:bg-bg-subtle active:bg-bg-subtle md:px-4 md:py-3.5"
     >
       <span className="flex size-9 items-center justify-center rounded-[9px] bg-bg-muted text-primary">{icon}</span>
       <span className="min-w-0">

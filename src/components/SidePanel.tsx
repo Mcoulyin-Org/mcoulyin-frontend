@@ -23,7 +23,11 @@ function Section({ title, meta, children }: { title: string; meta?: ReactNode; c
           className="flex min-w-0 flex-1 items-center gap-1.5 text-start"
         >
           <span className="text-[14px] leading-5 font-semibold">{title}</span>
-          <ChevronDown size={14} strokeWidth={1.6} className={`text-fg-muted ${open ? '' : '-rotate-90 rtl:rotate-90'}`} />
+          <ChevronDown
+            size={14}
+            strokeWidth={1.6}
+            className={`text-fg-muted ${open ? '' : '-rotate-90 rtl:rotate-90'}`}
+          />
         </button>
         {meta && <span className="flex shrink-0 items-center gap-1 text-[13px] text-fg-muted">{meta}</span>}
       </div>
@@ -349,11 +353,7 @@ export function SourceSection({
             </PropertyRow>
             <PropertyRow label={t.passage}>
               <span className="flex min-w-0 items-center gap-1">
-                <bdi
-                  dir="ltr"
-                  title={view.passage.passage_id}
-                  className="min-w-0 truncate font-mono text-[11.5px]"
-                >
+                <bdi dir="ltr" title={view.passage.passage_id} className="min-w-0 truncate font-mono text-[11.5px]">
                   {view.passage.passage_id}
                 </bdi>
                 <button
@@ -394,34 +394,77 @@ export function SourceSection({
   )
 }
 
-/**
- * `onClose` adds a top bar with a close button, for layouts without the main header (drafting).
- * Under 1024px the panel is an overlay sheet; `dismiss` closes it from its own bar or the scrim.
- */
+/** `onClose` adds a top bar with a close button, for layouts without the main header (drafting).
+ * `sheet` shows the panel as a bottom sheet over the page, the phone layout (M-FR-Evidence). */
 export function SidePanel({
   children,
   onClose,
   closeLabel,
+  sheet,
   dismiss,
 }: {
   children: ReactNode
   onClose?: () => void
   closeLabel?: string
+  sheet?: { title: string; onClose: () => void }
   dismiss?: () => void
 }) {
+  useEffect(() => {
+    if (!sheet) return
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && sheet.onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sheet])
+
+  if (sheet) {
+    return (
+      <div className="fixed inset-0 z-40 md:hidden">
+        <div
+          aria-hidden
+          onClick={sheet.onClose}
+          className="absolute inset-0 bg-[rgb(26_28_27/0.24)] animate-[fade_160ms_ease-out]"
+        />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={sheet.title}
+          className="absolute inset-x-0 top-14 bottom-0 flex flex-col rounded-t-2xl bg-bg-subtle shadow-pop animate-[sheet_220ms_var(--ease-atelier)]"
+        >
+          <i aria-hidden className="mt-2 mb-1 h-1 w-10 self-center rounded-full bg-border-strong" />
+          <div className="flex shrink-0 items-center justify-between border-b border-border ps-4 pe-2 pb-1">
+            <span className="text-[15px] font-semibold">{sheet.title}</span>
+            <button
+              type="button"
+              onClick={sheet.onClose}
+              aria-label={closeLabel}
+              autoFocus
+              className="flex size-11 items-center justify-center rounded-md text-fg-icon active:bg-bg-muted"
+            >
+              <X size={20} strokeWidth={1.6} />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+            {children}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // From 768px to 1023px the panel floats over the page with a scrim; from 1024px it sits beside it.
   const close = onClose ?? dismiss
   return (
     <>
       {close && (
         <div
-          className="fixed inset-0 z-30 bg-[rgb(26_28_27/0.18)] lg:hidden"
+          aria-hidden
           onClick={close}
-          aria-hidden="true"
+          className="fixed inset-0 z-30 hidden bg-[rgb(26_28_27/0.18)] md:block lg:hidden"
         />
       )}
       <aside
         role="complementary"
-        className="flex shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-40 max-lg:w-[min(380px,100%)] max-lg:shadow-pop lg:w-[380px]"
+        className="hidden shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle md:flex max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-40 max-lg:w-[380px] max-lg:shadow-pop lg:w-[380px]"
       >
         {close && (
           <div

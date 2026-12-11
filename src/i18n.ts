@@ -69,10 +69,7 @@ const fr = {
   closePanel: 'Fermer le panneau',
   openPanel: 'Ouvrir le panneau',
   starters: {
-    question: [
-      'Quelle est la durée maximale d’un CDD ?',
-      'Que prévoyait une loi de 1990 sur le travail ?',
-    ],
+    question: ['Quelle est la durée maximale d’un CDD ?', 'Que prévoyait une loi de 1990 sur le travail ?'],
     brief: [
       'Un CDD de quatre ans entre une entreprise et un technicien, avec une période d’essai.',
       'Un règlement intérieur pour une PME de 30 salariés',
@@ -179,6 +176,16 @@ const fr = {
   historyEmptyBody: 'Vos questions, vérifications et brouillons apparaîtront ici.',
   historyNoMatch: 'Aucune tâche ne correspond à cette recherche.',
   historyIdHint: 'Appuyez sur Entrée pour ouvrir ce passage.',
+  sheetTitle: 'Sources et étapes',
+  sourcesSummary: (sources: number, steps: number) =>
+    `${sources} source${sources > 1 ? 's' : ''} · ${steps} étape${steps > 1 ? 's' : ''}`,
+  conversationTab: 'Conversation',
+  homeTagline: 'Un document juridique à vérifier ?',
+  openMenu: 'Ouvrir le menu',
+  menu: 'Menu',
+  expandNav: 'Déplier la barre latérale',
+  collapseNav: 'Replier la barre latérale',
+  search: 'Rechercher',
 }
 
 type Copy = typeof fr
@@ -236,8 +243,7 @@ const ar: Copy = {
   findings: { contradicted: 'غير مطابق', missing: 'بند ناقص', satisfied: 'مطابق' },
   satisfiedCount: (n: number) =>
     arPlural(n, 'شرط واحد مستوفى', 'شرطان مستوفيان', 'شروط مستوفاة', 'شرطاً مستوفى', 'لا توجد شروط مستوفاة'),
-  issuesSummary: (n: number) =>
-    arPlural(n, 'مخالفة واحدة', 'مخالفتان', 'مخالفات', 'مخالفة', 'لم تُسجَّل أي مخالفة'),
+  issuesSummary: (n: number) => arPlural(n, 'مخالفة واحدة', 'مخالفتان', 'مخالفات', 'مخالفة', 'لم تُسجَّل أي مخالفة'),
   proposedText: 'النص المقترح',
   clauseQuote: 'بند الوثيقة',
   rule: 'القاعدة',
@@ -352,6 +358,16 @@ const ar: Copy = {
   historyEmptyBody: 'ستظهر هنا أسئلتك وعمليات التحقق ومسوداتك.',
   historyNoMatch: 'لا توجد مهمة تطابق هذا البحث.',
   historyIdHint: 'اضغط \u2066Enter\u2069 لفتح هذا المقطع.',
+  sheetTitle: 'المصادر والخطوات',
+  sourcesSummary: (sources: number, steps: number) =>
+    `${arPlural(sources, 'مصدر واحد', 'مصدران', 'مصادر', 'مصدراً', 'لا مصادر')} · ${arPlural(steps, 'خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة')}`,
+  conversationTab: 'المحادثة',
+  homeTagline: 'هل لديك وثيقة قانونية للمراجعة؟',
+  openMenu: 'فتح القائمة',
+  menu: 'القائمة',
+  expandNav: 'توسيع الشريط الجانبي',
+  collapseNav: 'طي الشريط الجانبي',
+  search: 'بحث',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

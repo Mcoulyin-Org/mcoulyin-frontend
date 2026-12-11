@@ -202,6 +202,71 @@ body {
   }
 }
 
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The phone source sheet rises from the bottom edge (M-FR-Evidence) */
+@keyframes sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* The phone history drawer slides in from the start edge */
+@keyframes drawer-ltr {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-rtl {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes drawer-ltr-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-rtl-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A new screen settles in: a short fade and a 6px rise, once, when the screen changes */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Theme the parts of the browser the design does not draw */
+::selection {
+  background: var(--color-primary-tint);
+  color: var(--color-fg);
+}
+input,
+textarea {
+  caret-color: var(--color-primary);
+}
+@media (hover: none) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

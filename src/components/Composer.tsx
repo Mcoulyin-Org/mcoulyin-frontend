@@ -115,7 +115,7 @@ export function Composer({
           rows={mode === 'brief' ? 3 : 1}
           placeholder={placeholder ?? t.placeholder[mode]}
           aria-label={placeholder ?? t.placeholder[mode]}
-          className="max-h-[160px] min-h-[24px] flex-1 resize-none bg-transparent text-[15.5px] leading-6 outline-none placeholder:text-fg-muted rtl:leading-7"
+          className="max-h-[160px] min-h-[24px] flex-1 resize-none bg-transparent text-[16px] leading-6 outline-none md:text-[15.5px] placeholder:text-fg-muted rtl:leading-7"
         />
         {running ? (
           <button

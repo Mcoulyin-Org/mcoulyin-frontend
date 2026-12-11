@@ -39,12 +39,12 @@ export function HistoryPage({
   })
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex h-14 shrink-0 items-center border-b border-border px-4 sm:px-6">
+    <main className="flex min-w-0 flex-1 flex-col">
+      <header className="hidden h-14 shrink-0 items-center border-b border-border px-6 md:flex">
         <span className="text-[15px] leading-[22px] font-medium">{t.history}</span>
       </header>
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-5 sm:px-8 sm:pt-6">
-        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 pt-2 sm:pt-6">
+      <div className="flex-1 overflow-y-auto px-4 pt-2 pb-5 md:px-8 md:pt-6">
+        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 pt-6">
           <h1 className="text-[24px] leading-8 font-medium rtl:leading-10">{t.history}</h1>
           <form
             onSubmit={(event) => {
@@ -63,7 +63,7 @@ export function HistoryPage({
               onChange={(event) => setQuery(event.target.value)}
               dir={isId ? 'ltr' : query ? 'auto' : undefined}
               placeholder={t.historySearch}
-              className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-fg-muted rtl:leading-6"
+              className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-fg-muted md:text-[14px] rtl:leading-6"
             />
             {isId && (
               <button type="submit" className="shrink-0 text-small font-medium text-primary">
@@ -119,12 +119,13 @@ export function HistoryPage({
                     <button
                       type="button"
                       onClick={() => onOpen(entry)}
-                      className="flex w-full items-center gap-3 px-2 py-3 text-start hover:bg-bg-subtle"
+                      className="flex min-h-14 w-full items-center gap-3 px-2 py-3 text-start hover:bg-bg-subtle active:bg-bg-subtle"
                     >
                       <Icon size={18} strokeWidth={1.6} className="shrink-0 text-fg-icon" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body">
-                          <bdi>{entry.title}</bdi>
+                        {/* The title's own direction decides where it is cut; the side stays the page's */}
+                        <span dir="auto" className="block truncate text-body ltr:text-left rtl:text-right">
+                          {entry.title}
                         </span>
                         <span className="block text-caption text-fg-muted">
                           {t.historyKinds[entry.kind]} ·{' '}
@@ -133,9 +134,10 @@ export function HistoryPage({
                             : outcome === 'refused'
                               ? t.refusedHeader
                               : t.fallbackHeader}
+                          <span className="md:hidden"> · {dateFormat.format(new Date(entry.createdAt))}</span>
                         </span>
                       </span>
-                      <span className="hidden shrink-0 text-caption text-fg-muted sm:block">
+                      <span className="hidden shrink-0 text-caption text-fg-muted md:inline">
                         {dateFormat.format(new Date(entry.createdAt))}
                       </span>
                     </button>
