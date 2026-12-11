@@ -42,6 +42,12 @@ export function formatCitation(citation: Citation, lang: 'fr' | 'ar'): string {
   return `${citation.text}, art. ${frArticle}`
 }
 
+/** A chip-sized reference: "Décret exécutif 19-379, art. 16" (drops "n°" / "رقم"). */
+export function shortCitation(citation: Citation, lang: 'fr' | 'ar'): string {
+  const text = citation.text.replace(/\s+n°\s*/, ' ').replace(/\s+رقم\s+/, ' ')
+  return formatCitation({ ...citation, text }, lang)
+}
+
 /** Join multiple citations as an inline reference run matching `segment()`. */
 export function formatRefs(citations: Citation[], lang: 'fr' | 'ar'): string {
   return citations.map((c) => formatCitation(c, lang)).join(lang === 'ar' ? ' ؛ ' : ' ; ')

@@ -3,9 +3,9 @@
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { atPage, gazetteUrl, getPassage, hasLocalGazette } from '../api/client'
-import type { Passage, PassageView, TaskKind, TraceStep } from '../api/types'
+import type { Language, Passage, PassageView, TaskKind, TraceStep } from '../api/types'
 import { COPY, formatDate, type Lang } from '../i18n'
-import type { Source } from '../lib/citations'
+import { formatCitation, type Source } from '../lib/citations'
 import { describeError } from '../lib/errors'
 import { runningStep, stepFact } from '../lib/steps'
 import { Spinner } from './ui'
@@ -184,6 +184,86 @@ function PropertyRow({ label, children }: { label: string; children: ReactNode }
   )
 }
 
+/**
+ * Every source of the answer, listed as soon as it arrives: the reference as cited, then the
+ * text's title and its JO issue and page once the passage loads. A row opens its passage.
+ */
+function SourceList({
+  sources,
+  activeId,
+  onSelect,
+  lang,
+  language,
+}: {
+  sources: Source[]
+  activeId: string | null
+  onSelect: (passageId: string) => void
+  lang: Lang
+  language: Language
+}) {
+  const t = COPY[lang]
+  const [details, setDetails] = useState<Record<string, Passage>>({})
+  const ids = sources.map((s) => s.passageId).filter((id): id is string => !!id)
+  const key = ids.join(' ')
+
+  useEffect(() => {
+    if (!key) return
+    const controller = new AbortController()
+    for (const id of key.split(' '))
+      getPassage(id, controller.signal)
+        .then((view) => setDetails((d) => ({ ...d, [id]: view.passage })))
+        .catch(() => {}) // the row keeps the reference alone
+    return () => controller.abort()
+  }, [key])
+
+  return (
+    <ol className="space-y-1.5">
+      {sources.map((source) => {
+        const passage = source.passageId ? details[source.passageId] : undefined
+        const active = !!source.passageId && source.passageId === activeId
+        return (
+          <li key={source.n}>
+            <button
+              type="button"
+              disabled={!source.passageId}
+              onClick={() => source.passageId && onSelect(source.passageId)}
+              aria-current={active || undefined}
+              className={`flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-start transition-colors duration-150 disabled:cursor-default ${
+                active
+                  ? 'border-primary-border bg-primary-tint'
+                  : 'border-border bg-bg-elevated hover:border-primary-border hover:bg-bg-muted'
+              }`}
+            >
+              <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-bg-muted text-[11px] font-semibold text-fg-muted">
+                {source.n}
+              </span>
+              <span className="min-w-0 flex-1">
+                <bdi dir="auto" className="block text-[13.5px] leading-5 font-medium text-fg">
+                  {formatCitation(source.citation, language)}
+                </bdi>
+                {passage && (
+                  <>
+                    <span
+                      dir="auto"
+                      lang={passage.language}
+                      className="mt-0.5 line-clamp-2 text-[12.5px] leading-[18px] text-fg-muted"
+                    >
+                      {passage.text_title}
+                    </span>
+                    <span className="mt-1 block text-[12px] text-fg-muted">
+                      {t.joIssue(passage.issue_number, formatDate(passage.issue_date, lang), passage.page_start)}
+                    </span>
+                  </>
+                )}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
 export function SourceSection({
   sources,
   passageId,
@@ -191,11 +271,14 @@ export function SourceSection({
   lang,
   emptyNote,
   emptyTitle,
+  sourceLanguage,
 }: {
   sources: Source[]
   passageId: string | null
   onSelect: (passageId: string) => void
   lang: Lang
+  /** The answer's language, so references read as they do in the text. Defaults to the UI's. */
+  sourceLanguage?: Language
   /** Shown under "Pas encore de source": why the list is empty (still checking, or refused). */
   emptyNote?: string
   /** Replaces "Pas encore de source" when no source will come (a refused answer). */
@@ -259,6 +342,14 @@ export function SourceSection({
 
   const title = position >= 0 ? `${t.source} ${sources[position].n}` : t.source
 
+  const list =
+    sources.length > 0 ? (
+      <Section title={t.sources} meta={sources.length}>
+        <SourceList sources={sources} activeId={passageId} onSelect={onSelect} lang={lang} language={sourceLanguage ?? lang} />
+      </Section>
+    ) : null
+
+  if (!passageId && list) return list
   if (!passageId)
     return (
       <Section title={t.source}>
@@ -271,6 +362,7 @@ export function SourceSection({
 
   return (
     <>
+      {list}
       <Section title={title} meta={meta}>
         {error && (
           <div className="rounded-md border border-dashed border-border-strong px-3 py-4 text-small">

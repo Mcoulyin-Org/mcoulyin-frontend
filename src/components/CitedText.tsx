@@ -4,7 +4,7 @@ import { Fragment } from 'react'
 import type { Citation, Language } from '../api/types'
 import { segment, type Source } from '../lib/citations'
 import { isList, listItems } from '../lib/markdown'
-import { CitationMarker, WithPlaceholders } from './ui'
+import { CitationChip, WithPlaceholders } from './ui'
 
 export interface CiteContext {
   citations: Citation[]
@@ -48,18 +48,14 @@ export function CitedText({ text, ctx }: { text: string; ctx: CiteContext }) {
             )}
           </Fragment>
         ) : (
-          <Fragment key={i}>
-            {part.sources.map((source) => (
-              <CitationMarker
-                key={source.n}
-                source={source}
-                active={!!source.passageId && source.passageId === ctx.activeId}
-                onOpen={ctx.onOpen}
-                label={ctx.label}
-                language={ctx.language}
-              />
-            ))}
-          </Fragment>
+          <CitationChip
+            key={i}
+            sources={part.sources}
+            activeId={ctx.activeId}
+            onOpen={ctx.onOpen}
+            label={ctx.label}
+            language={ctx.language}
+          />
         ),
       )}
     </>

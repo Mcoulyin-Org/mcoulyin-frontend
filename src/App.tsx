@@ -489,6 +489,7 @@ export default function App() {
               lang={lang}
               emptyTitle={activeRun?.result?.trace.outcome === 'refused' ? t.noSourceRefused : undefined}
               emptyNote={activeRunning ? t.sourcesSoon : undefined}
+              sourceLanguage={activeRun?.result?.trace.language}
             />
           </SidePanel>
         )}

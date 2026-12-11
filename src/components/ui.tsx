@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import type { FindingStatus, Language } from '../api/types'
 import { APP_NAME } from '../config'
-import { formatCitation, type Source } from '../lib/citations'
+import { formatCitation, shortCitation, type Source } from '../lib/citations'
 
 /** The mark from the final screens: a cedar outline, rail at 28px, assistant avatar at 20px. */
 export function Logo({ size = 28 }: { size?: number }) {
@@ -92,33 +92,40 @@ export function Spinner({ size = 12 }: { size?: number }) {
 }
 
 /** One numbered marker after a claim; opens its source (Design.md §8.4). */
-export function CitationMarker({
-  source,
-  active,
+/**
+ * An inline source chip, as answer engines show them: the law's short name in a soft pill, so a
+ * sourced sentence reads as sourced at a glance. A reference run with several sources shows the
+ * first and "+n"; the Source panel lists them all.
+ */
+export function CitationChip({
+  sources,
+  activeId,
   onOpen,
   label,
   language,
 }: {
-  source: Source
-  active: boolean
+  sources: Source[]
+  activeId: string | null
   onOpen: (source: Source) => void
   label: string
   language: Language
 }) {
-  const ref = formatCitation(source.citation, language)
+  const [first] = sources
+  const refs = sources.map((s) => formatCitation(s.citation, language))
+  const active = sources.some((s) => !!s.passageId && s.passageId === activeId)
+  const more = sources.length - 1
   return (
     <button
       type="button"
-      onClick={() => onOpen(source)}
-      aria-label={`${label} ${source.n}${language === 'ar' ? ': ' : ' : '}${ref}`}
-      title={ref}
-      className={`mx-[2px] inline-flex h-6 min-w-6 -translate-y-[1px] items-center justify-center rounded-xs border px-1 align-middle text-[11px] leading-[18px] font-semibold transition-colors duration-150 max-md:rounded-[6px] max-md:text-[12px] md:h-[18px] md:min-w-[18px] ${
-        active
-          ? 'border-primary-bg bg-primary-bg text-on-primary'
-          : 'border-primary-border bg-bg-elevated text-primary hover:bg-primary-tint'
+      onClick={() => onOpen(first)}
+      aria-label={`${label}${language === 'ar' ? ': ' : ' : '}${refs.join(language === 'ar' ? ' ؛ ' : ' ; ')}`}
+      title={refs.join('\n')}
+      className={`ms-1.5 me-0.5 inline-flex max-w-full -translate-y-px items-center gap-1 rounded-full px-2 py-px align-middle text-[12px] leading-[18px] font-medium whitespace-nowrap transition-colors duration-150 ${
+        active ? 'bg-primary-bg text-on-primary' : 'bg-bg-muted text-fg-muted hover:bg-bg-active hover:text-fg'
       }`}
     >
-      {source.n}
+      <bdi className="truncate">{shortCitation(first.citation, language)}</bdi>
+      {more > 0 && <span className={active ? '' : 'text-fg-muted/80'}>+{more}</span>}
     </button>
   )
 }
