@@ -62,7 +62,7 @@ export function Home({
       {/* Phones: the name and one line in the middle, the composer last, within thumb reach */}
       <div className="flex w-full max-w-[720px] flex-1 flex-col gap-3 md:flex-none md:gap-7 md:pt-[150px]">
         <div className="my-auto flex flex-col items-center gap-3 pb-6 text-center md:hidden">
-          <Wordmark size={36} />
+          <Wordmark height={44} />
           <p className="text-[17px] leading-7 font-medium text-fg-muted/70">{t.homeTagline}</p>
         </div>
         <div className="hidden flex-col gap-2 text-center md:flex">

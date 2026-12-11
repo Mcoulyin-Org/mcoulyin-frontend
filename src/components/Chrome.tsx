@@ -3,7 +3,7 @@
 // with the three modes, and a drawer with the history.
 
 import { FileCheck, History, MessageSquare, PanelLeft, Pencil, Search, SquarePen, TextAlignStart } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PASSAGE_ID_RE } from '../api/types'
 import { COPY, type Lang, type Mode } from '../i18n'
 import type { HistoryEntry } from '../lib/history'
@@ -123,6 +123,12 @@ function RecentList({
   )
 }
 
+/** Collapsed, the panel slides back so only its first 64px show (the rail); its content slides the
+ * other way by the same amount, so icons stay put and the edge alone moves. Transforms only. */
+const RAIL_SHIFT = 'ltr:-translate-x-[232px] rtl:translate-x-[232px]'
+const RAIL_COUNTER = 'ltr:translate-x-[232px] rtl:-translate-x-[232px]'
+const EASE = 'duration-300 ease-[var(--ease-atelier)]'
+
 export function Sidebar({
   lang,
   open,
@@ -149,89 +155,152 @@ export function Sidebar({
   onToggleLang: () => void
 }) {
   const t = COPY[lang]
-  // Under 1024px the side bar stays a rail, so the page keeps its width.
+  // Under 1024px the side bar stays a rail, so the page keeps its width; it still opens on hover.
   const wide = useIsWide()
-  open = open && wide
-  const toggle = !wide ? null : (
-    <button
-      type="button"
-      onClick={onToggleOpen}
-      aria-label={open ? t.collapseNav : t.expandNav}
-      aria-expanded={open}
-      title={open ? t.collapseNav : t.expandNav}
-      className="flex size-10 shrink-0 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
-    >
-      <PanelLeft size={20} strokeWidth={1.6} className="rtl:-scale-x-100" />
-    </button>
-  )
+  const pinned = open && wide
+  // Folded, it opens over the page on hover (after a short pause, so passing the pointer by does
+  // not open it) and while the keyboard is inside it.
+  const [peek, setPeek] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  const peekLater = (next: boolean, delay: number) => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setPeek(next), delay)
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const expanded = pinned || peek
+  const floating = peek && !pinned
+
   const item = (current: boolean) =>
-    `flex items-center rounded-[10px] ${
-      current ? 'bg-bg-active text-fg' : 'text-fg-muted hover:bg-bg-muted hover:text-fg'
-    } ${open ? 'h-12 w-full gap-3 px-3.5 text-[16.5px] font-medium' : 'size-10 justify-center'}`
+    `group relative flex h-12 w-full shrink-0 items-center gap-3 px-2.5 text-[16px] font-medium transition-colors duration-150 ${
+      current ? 'text-fg' : 'text-fg-muted hover:text-fg'
+    }`
+  // The row's surface; folded, a clip keeps only a 40px tile around the icon.
+  const surface = (current: boolean) =>
+    `absolute inset-0 rounded-[10px] transition-[clip-path,background-color] ${EASE} ${
+      current ? 'bg-bg-active' : 'group-hover:bg-bg-muted'
+    } ${
+      expanded
+        ? '[clip-path:inset(0_round_10px)]'
+        : 'ltr:[clip-path:inset(0_calc(100%_-_40px)_0_0_round_10px)] rtl:[clip-path:inset(0_0_0_calc(100%_-_40px)_round_10px)]'
+    }`
+  const label = `relative truncate transition-opacity duration-200 ${expanded ? 'opacity-100' : 'opacity-0'}`
 
   return (
-    <nav
-      aria-label={t.menu}
-      className={`hidden shrink-0 flex-col border-e border-border bg-bg-subtle md:flex ${
-        open ? 'w-[296px] px-5 pt-6 pb-5' : 'w-16 items-center pt-4 pb-4'
-      }`}
-    >
-      {open ? (
-        <div className="flex h-10 items-center justify-between gap-2 ps-1.5">
-          <Wordmark size={30} />
-          {toggle}
-        </div>
-      ) : (
-        <>
-          <Logo />
-          {toggle && <div className="mt-3">{toggle}</div>}
-        </>
-      )}
-
-      <div className={`flex flex-col gap-1 ${open ? 'mt-8' : 'mt-4 items-center'}`}>
-        {MODES.map((key) => {
-          const Icon = MODE_ICONS[key]
-          const current = !showHistory && mode === key
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onChooseMode(key)}
-              aria-current={current ? 'page' : undefined}
-              aria-label={open ? undefined : t.modeTitles[key]}
-              title={open ? undefined : t.modeTitles[key]}
-              className={item(current)}
-            >
-              <Icon size={20} strokeWidth={1.6} className="shrink-0" />
-              {open && t.modes[key]}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className={`flex min-h-0 flex-1 flex-col gap-1 ${open ? 'mt-7' : 'mt-1 items-center'}`}>
-        <button
-          type="button"
-          onClick={onOpenHistory}
-          aria-current={showHistory ? 'page' : undefined}
-          aria-label={open ? undefined : t.history}
-          title={open ? undefined : t.history}
-          className={`${item(showHistory)} shrink-0`}
+    <div className={`relative hidden shrink-0 transition-[width] md:block ${EASE} ${pinned ? 'w-[296px]' : 'w-16'}`}>
+      <nav
+        aria-label={t.menu}
+        onMouseEnter={() => peekLater(true, 140)}
+        onMouseLeave={() => peekLater(false, 200)}
+        onFocus={(event) => {
+          if (!event.target.matches(':focus-visible')) return
+          window.clearTimeout(timer.current)
+          setPeek(true)
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) peekLater(false, 0)
+        }}
+        onKeyDown={(event) => event.key === 'Escape' && setPeek(false)}
+        className={`absolute inset-y-0 start-0 z-40 w-[296px] overflow-hidden border-e border-border bg-bg-subtle transition-[translate,box-shadow] ${EASE} ${
+          expanded ? 'translate-x-0' : RAIL_SHIFT
+        } ${floating ? 'shadow-pop' : 'shadow-none'}`}
+      >
+        <div
+          className={`flex h-full w-[296px] flex-col px-3 pt-5 pb-5 transition-transform ${EASE} ${
+            expanded ? 'translate-x-0' : RAIL_COUNTER
+          }`}
         >
-          <History size={20} strokeWidth={1.6} className="shrink-0" />
-          {open && t.history}
-        </button>
-        {open && history.length > 0 && (
-          <div className="-mx-1 min-h-0 overflow-y-auto px-1">
-            <RecentList entries={history} lang={lang} activeResult={activeResult} onOpen={onOpenEntry} />
+          <div className="relative h-10 shrink-0">
+            {/* Left to right, the mark stays and the letters fade; right to left, the mark sits at the
+                far end of the name, so the lone mark takes over in the rail */}
+            <span
+              className={`absolute top-0 start-0 transition-opacity duration-200 ltr:-ms-0.5 ${expanded ? '' : 'rtl:opacity-0'}`}
+            >
+              <Wordmark height={40} collapsed={!expanded} />
+            </span>
+            <span
+              aria-hidden
+              className={`absolute top-1.5 start-1.5 hidden transition-opacity duration-200 rtl:block ${expanded ? 'opacity-0' : ''}`}
+            >
+              <Logo />
+            </span>
+            {wide && (
+              <button
+                type="button"
+                onClick={onToggleOpen}
+                inert={!expanded}
+                aria-label={pinned ? t.collapseNav : t.expandNav}
+                aria-expanded={pinned}
+                title={pinned ? t.collapseNav : t.expandNav}
+                className={`absolute top-0 end-0 flex size-10 items-center justify-center rounded-md text-fg-icon transition-[opacity,background-color] duration-200 hover:bg-bg-muted ${
+                  expanded ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <PanelLeft size={20} strokeWidth={1.6} className="rtl:-scale-x-100" />
+              </button>
+            )}
           </div>
-        )}
-      </div>
 
-      <div className={`flex pt-4 ${open ? '' : 'justify-center'}`}>
-        <LangSwitch lang={lang} onToggle={onToggleLang} vertical={!open} />
-      </div>
-    </nav>
+          <div className="mt-8 flex flex-col gap-2">
+            {MODES.map((key) => {
+              const Icon = MODE_ICONS[key]
+              const current = !showHistory && mode === key
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onChooseMode(key)}
+                  aria-current={current ? 'page' : undefined}
+                  title={expanded ? undefined : t.modeTitles[key]}
+                  className={item(current)}
+                >
+                  <span aria-hidden className={surface(current)} />
+                  <Icon size={20} strokeWidth={1.6} className="relative shrink-0" />
+                  <span className={label}>{t.modes[key]}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="mt-6 flex min-h-0 flex-1 flex-col gap-1">
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              aria-current={showHistory ? 'page' : undefined}
+              title={expanded ? undefined : t.history}
+              className={item(showHistory)}
+            >
+              <span aria-hidden className={surface(showHistory)} />
+              <History size={20} strokeWidth={1.6} className="relative shrink-0" />
+              <span className={label}>{t.history}</span>
+            </button>
+            {history.length > 0 && (
+              <div
+                inert={!expanded}
+                className={`min-h-0 overflow-y-auto transition-opacity duration-200 ${expanded ? 'opacity-100' : 'opacity-0'}`}
+              >
+                <RecentList entries={history} lang={lang} activeResult={activeResult} onOpen={onOpenEntry} />
+              </div>
+            )}
+          </div>
+
+          {/* Open, the switch lies along the bottom; in the rail it stands up, centred on the icons */}
+          <div className="relative mt-4 h-20 shrink-0">
+            <div
+              inert={!expanded}
+              className={`absolute bottom-0 start-0 transition-opacity duration-200 ${expanded ? 'opacity-100' : 'opacity-0'}`}
+            >
+              <LangSwitch lang={lang} onToggle={onToggleLang} />
+            </div>
+            <div
+              inert={expanded}
+              className={`absolute bottom-0 -start-[5px] transition-opacity duration-200 ${expanded ? 'opacity-0' : 'opacity-100'}`}
+            >
+              <LangSwitch lang={lang} onToggle={onToggleLang} vertical />
+            </div>
+          </div>
+        </div>
+      </nav>
+    </div>
   )
 }
 
@@ -276,23 +345,39 @@ export function MobileNav({
   onChooseMode: (mode: Mode) => void
 }) {
   const t = COPY[lang]
+  const index = showHistory ? -1 : MODES.indexOf(mode)
+  // On the history page no mode is current: the pill fades where it was instead of jumping.
+  const [last, setLast] = useState(Math.max(index, 0))
+  if (index >= 0 && index !== last) setLast(index)
+  const step = (lang === 'ar' ? -100 : 100) * last
   return (
     <nav aria-label={t.modeGroup} className="shrink-0 px-4 pt-1 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
-      <div className="grid grid-cols-3 gap-1 rounded-full bg-bg-subtle p-1.5 shadow-[0_0_0_1px_var(--color-bg-muted)]">
+      <div className="relative grid grid-cols-3 rounded-full bg-bg-subtle p-1.5 shadow-[0_0_0_1px_var(--color-bg-muted)]">
+        <span
+          aria-hidden
+          style={{ transform: `translateX(${step}%)` }}
+          className={`absolute inset-y-1.5 start-1.5 w-[calc((100%_-_12px)/3)] rounded-full bg-primary-tint transition-[transform,opacity] duration-[380ms] ease-[var(--ease-atelier)] ${
+            index >= 0 ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
         {MODES.map((key) => {
           const Icon = MODE_ICONS[key]
-          const current = !showHistory && mode === key
+          const current = index === MODES.indexOf(key)
           return (
             <button
               key={key}
               type="button"
               onClick={() => onChooseMode(key)}
               aria-current={current ? 'page' : undefined}
-              className={`flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[12.5px] ${
-                current ? 'bg-primary-tint font-semibold text-primary' : 'font-medium text-fg-muted active:bg-bg-muted'
+              className={`relative flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-medium transition-[color,scale] duration-200 active:scale-[0.96] ${
+                current ? 'text-primary' : 'text-fg-muted'
               }`}
             >
-              <Icon size={21} strokeWidth={1.6} />
+              <Icon
+                size={22}
+                strokeWidth={current ? 1.9 : 1.6}
+                className={`transition-transform duration-300 ease-[var(--ease-atelier)] ${current ? '-translate-y-px' : ''}`}
+              />
               {t.modes[key]}
             </button>
           )
@@ -333,24 +418,34 @@ export function HistoryDrawer({
       ? history.filter((e) => `${e.title} ${e.instruction ?? ''}`.toLowerCase().includes(needle))
       : history
 
-  useEffect(() => {
-    panel.current?.focus()
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+  // Closing plays the slide out first, then unmounts.
+  const [leaving, setLeaving] = useState(false)
+  const close = useCallback(() => {
+    setLeaving(true)
+    window.setTimeout(onClose, 200)
   }, [onClose])
 
+  useEffect(() => {
+    panel.current?.focus()
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [close])
+
+  // Moving to another screen happens at once, behind the drawer as it leaves.
   const then = (action: () => void) => () => {
     action()
-    onClose()
+    close()
   }
 
   return (
     <div className="fixed inset-0 z-50 md:hidden">
       <div
         aria-hidden
-        onClick={onClose}
-        className="absolute inset-0 animate-[fade_200ms_ease-out] bg-[rgb(26_28_27/0.42)]"
+        onClick={close}
+        className={`absolute inset-0 bg-[rgb(26_28_27/0.42)] ${
+          leaving ? 'animate-[fade-out_200ms_ease-in_forwards]' : 'animate-[fade_220ms_ease-out]'
+        }`}
       />
       <div
         ref={panel}
@@ -358,10 +453,14 @@ export function HistoryDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t.menu}
-        className="absolute inset-y-0 start-0 flex w-[min(300px,82vw)] flex-col rounded-e-[28px] bg-bg pt-[max(32px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] outline-none ltr:animate-[drawer-ltr_260ms_var(--ease-atelier)] rtl:animate-[drawer-rtl_260ms_var(--ease-atelier)]"
+        className={`absolute inset-y-0 start-0 flex w-[min(300px,82vw)] flex-col rounded-e-[28px] bg-bg pt-[max(32px,env(safe-area-inset-top))] pb-[max(20px,env(safe-area-inset-bottom))] outline-none ${
+          leaving
+            ? 'ltr:animate-[drawer-ltr-out_200ms_ease-in_forwards] rtl:animate-[drawer-rtl-out_200ms_ease-in_forwards]'
+            : 'ltr:animate-[drawer-ltr_320ms_var(--ease-atelier)] rtl:animate-[drawer-rtl_320ms_var(--ease-atelier)]'
+        }`}
       >
         <div className="px-6">
-          <Wordmark size={30} />
+          <Wordmark height={40} />
         </div>
         <button
           type="button"
