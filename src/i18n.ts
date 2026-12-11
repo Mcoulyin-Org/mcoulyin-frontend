@@ -88,11 +88,12 @@ const fr = {
     answer: 'Réponse',
     error: 'Erreur',
   } as Record<string, string>,
-  removeFile: 'Retirer',
-  kb: 'Ko',
+  removeFile: 'Retirer le fichier',
+  fileSize: (kb: number) => `${kb} Ko`,
   pageShort: 'p.',
   prevSource: 'Source précédente',
   nextSource: 'Source suivante',
+  idPlaceholder: 'f2025090.loi-25-9001.art5.0',
 }
 
 type Copy = typeof fr
@@ -175,11 +176,12 @@ const ar: Copy = {
     answer: 'الإجابة',
     error: 'خطأ',
   },
-  removeFile: 'إزالة',
-  kb: 'ك.ب',
+  removeFile: 'إزالة الملف',
+  fileSize: (kb: number) => `${kb} ك.ب`,
   pageShort: 'ص.',
   prevSource: 'المصدر السابق',
   nextSource: 'المصدر التالي',
+  idPlaceholder: 'a2025090.loi-25-9001.art12bis.0',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

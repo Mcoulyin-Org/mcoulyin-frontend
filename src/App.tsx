@@ -198,7 +198,7 @@ export default function App() {
             <input
               value={lookup}
               onChange={(e) => setLookup(e.target.value)}
-              placeholder="f2025090.loi-25-9001.art5.0"
+              placeholder={t.idPlaceholder}
               aria-label={t.idLookup}
               title={t.idLookup}
               dir="ltr"
@@ -338,8 +338,8 @@ function Thread({
             <button type="button" onClick={onRetry} className="text-primary underline underline-offset-2">
               {t.retry}
             </button>
-            <p className="mt-1 text-caption text-fg-muted" dir="ltr">
-              {run.error}
+            <p className="mt-1 text-caption text-fg-muted">
+              <bdi dir="ltr">{run.error}</bdi>
             </p>
           </div>
         )}

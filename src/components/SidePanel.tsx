@@ -51,8 +51,8 @@ export function ProgressSteps({
             <span className="text-fg-muted line-through decoration-fg-muted/40">
               {t.stepNames[step.kind] ?? step.kind}
             </span>
-            <span className="block truncate text-caption text-fg-muted" dir="ltr" title={step.title}>
-              {step.title}
+            <span className="block truncate text-caption text-fg-muted" title={step.title}>
+              <bdi dir="ltr">{step.title}</bdi>
             </span>
           </span>
         </li>
@@ -105,9 +105,11 @@ function GazettePage({ passage, lang }: { passage: Passage; lang: Lang }) {
   if (USE_MOCK)
     return (
       <div className="flex h-[420px] items-center justify-center rounded-md border border-dashed border-border-strong bg-bg px-6 text-center text-small text-fg-muted">
-        {passage.pdf_file} · p. {passage.page_start}
-        <br />
-        (mock)
+        <span>
+          <bdi dir="ltr">{passage.pdf_file}</bdi> · {t.pageShort} {passage.page_start}
+          <br />
+          <bdi dir="ltr">(mock)</bdi>
+        </span>
       </div>
     )
   return (
@@ -224,9 +226,11 @@ export function SourceSection({
         {error && (
           <div className="rounded-md border border-dashed border-border-strong px-3 py-4 text-small">
             {error}
-            <bdi dir="ltr" className="mt-1 block font-mono text-[12px] text-fg-muted">
-              {passageId}
-            </bdi>
+            <div className="mt-1">
+              <bdi dir="ltr" className="font-mono text-[12px] text-fg-muted">
+                {passageId}
+              </bdi>
+            </div>
           </div>
         )}
         {!error && !view && (

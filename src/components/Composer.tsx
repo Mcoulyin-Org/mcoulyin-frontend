@@ -72,7 +72,7 @@ export function Composer({
               <FileText size={18} strokeWidth={1.6} className="text-fg-icon" />
               <bdi className="font-medium">{file.name}</bdi>
               <span className="text-caption text-fg-muted">
-                · <bdi>{Math.ceil(file.size / 1024)} {t.kb}</bdi>
+                · <bdi>{t.fileSize(Math.ceil(file.size / 1024))}</bdi>
               </span>
               <button
                 type="button"
