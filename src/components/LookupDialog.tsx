@@ -67,7 +67,7 @@ export function LookupDialog({
   const p = view?.passage
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-center bg-[rgb(26_28_27/0.18)] pt-[140px]"
+      className="fixed inset-0 z-50 flex justify-center bg-[rgb(26_28_27/0.18)] pt-[8vh] sm:pt-[140px]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

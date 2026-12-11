@@ -37,6 +37,9 @@ interface Run {
 
 const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
 
+/** Under 1024px the side panel is an overlay, so it only opens on its own where it has room. */
+const panelHasRoom = () => window.matchMedia('(min-width: 1024px)').matches
+
 /** Every text that carries citations, so markers are numbered once, in reading order. */
 function citedTexts(result: TaskResult): string[] {
   if (result.trace.task_kind === 'document') {
@@ -55,7 +58,7 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('question')
   const [run, setRun] = useState<Run | null>(null)
   const [draft, setDraft] = useState('')
-  const [panelOpen, setPanelOpen] = useState(true)
+  const [panelOpen, setPanelOpen] = useState(panelHasRoom)
   const [openId, setOpenId] = useState<string | null>(null)
   const [lookupOpen, setLookupOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
@@ -94,7 +97,8 @@ export default function App() {
     const abort = new AbortController()
     controller.current = abort
     setOpenId(null)
-    setPanelOpen(true)
+    setPanelOpen(panelHasRoom())
+    setMode(input.kind)
     setRun({ input, steps: [], result: null, error: null })
     try {
       const result = await runTask(
@@ -115,12 +119,14 @@ export default function App() {
     setRun(null)
   }
 
+  // "+" always lands on the empty home screen, whatever mode or task was open.
   const newTask = () => {
     setShowHistory(false)
     controller.current?.abort()
     setRun(null)
     setOpenId(null)
     setDraft('')
+    setMode('question')
   }
 
   const toggleLang = () => setLang(lang === 'fr' ? 'ar' : 'fr')
@@ -143,7 +149,7 @@ export default function App() {
     setShowHistory(false)
     setMode(entry.kind === 'question' ? 'question' : entry.kind)
     setOpenId(null)
-    setPanelOpen(true)
+    setPanelOpen(panelHasRoom())
     setRun({ input: historyInput(entry), steps: entry.result.trace.steps, result: entry.result, error: null })
   }
 
@@ -188,16 +194,18 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-full">
-      {/* Rail */}
-      <nav className="flex w-16 shrink-0 flex-col items-center gap-1.5 border-e border-border bg-bg-subtle py-4">
-        <Logo />
+    <div className="flex h-full flex-col md:flex-row">
+      {/* Rail, a bottom tab bar under 768px */}
+      <nav className="order-last flex h-14 w-full shrink-0 flex-row items-center justify-center gap-0.5 border-t border-border bg-bg-subtle px-1.5 md:order-first md:h-full md:w-16 md:flex-col md:gap-1.5 md:border-t-0 md:border-e md:px-0 md:py-4">
+        <div className="hidden md:block">
+          <Logo />
+        </div>
         <button
           type="button"
           onClick={newTask}
           aria-label={t.newTask}
           title={t.newTask}
-          className="mt-[18px] mb-2.5 flex size-10 items-center justify-center rounded-md border border-border bg-bg text-fg-icon hover:bg-bg-muted"
+          className="flex size-10 items-center justify-center rounded-md border border-border bg-bg text-fg-icon hover:bg-bg-muted md:mt-[18px] md:mb-2.5"
         >
           <Plus size={18} strokeWidth={1.7} />
         </button>
@@ -231,7 +239,7 @@ export default function App() {
         >
           <History size={20} strokeWidth={1.6} />
         </button>
-        <div className="flex-1" />
+        <div className="hidden flex-1 md:block" />
         <button
           type="button"
           onClick={toggleLang}
@@ -278,8 +286,8 @@ export default function App() {
           onOpenLookup={() => setLookupOpen(true)}
         />
       ) : (
-        <main className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-5">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-5">
             <h1 className="truncate text-[15px] leading-[22px] font-medium">
               {checkStart ? t.newCheck : t.modeTitles[mode]}
             </h1>
@@ -312,7 +320,7 @@ export default function App() {
           </header>
 
           <div className="flex-1 overflow-y-auto">
-            <div className={`mx-auto w-full px-6 py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}>
+            <div className={`mx-auto w-full px-4 py-6 sm:px-6 sm:py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}>
               {run ? (
                 <Thread run={run} lang={lang} ctx={ctx} onRetry={() => start(run.input)} />
               ) : (
@@ -321,7 +329,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-[760px] px-6 pb-5">
+          <div className="mx-auto w-full max-w-[760px] px-4 pb-4 sm:px-6 sm:pb-5">
             {!checkStart && (
               <Composer
                 mode={mode}
@@ -348,7 +356,11 @@ export default function App() {
       )}
 
       {panelOpen && hasPanel && (
-        <SidePanel onClose={drafting ? () => setOpenId(null) : undefined} closeLabel={t.closePanel}>
+        <SidePanel
+          onClose={drafting ? () => setOpenId(null) : undefined}
+          closeLabel={t.closePanel}
+          dismiss={() => setPanelOpen(false)}
+        >
           {!drafting && (
             <Section
               title={t.progress}

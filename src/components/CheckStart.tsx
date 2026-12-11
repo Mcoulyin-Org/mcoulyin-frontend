@@ -30,7 +30,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5 pt-14">
+    <form onSubmit={submit} className="flex flex-col gap-5 pt-4 sm:pt-14">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-[24px] leading-[32px] font-medium tracking-[-0.01em] rtl:leading-[40px] rtl:tracking-normal">
           {t.modeTitles.document}
@@ -116,7 +116,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
         />
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={!file}

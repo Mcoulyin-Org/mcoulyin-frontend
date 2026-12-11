@@ -394,36 +394,53 @@ export function SourceSection({
   )
 }
 
-/** `onClose` adds a top bar with a close button, for layouts without the main header (drafting). */
+/**
+ * `onClose` adds a top bar with a close button, for layouts without the main header (drafting).
+ * Under 1024px the panel is an overlay sheet; `dismiss` closes it from its own bar or the scrim.
+ */
 export function SidePanel({
   children,
   onClose,
   closeLabel,
+  dismiss,
 }: {
   children: ReactNode
   onClose?: () => void
   closeLabel?: string
+  dismiss?: () => void
 }) {
+  const close = onClose ?? dismiss
   return (
-    <aside
-      role="complementary"
-      className="flex w-[380px] shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle"
-    >
-      {onClose && (
-        <div className="flex h-14 shrink-0 items-center justify-end border-b border-border px-3">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={closeLabel}
-            title={closeLabel}
-            className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
-          >
-            <X size={18} strokeWidth={1.6} />
-          </button>
-        </div>
+    <>
+      {close && (
+        <div
+          className="fixed inset-0 z-30 bg-[rgb(26_28_27/0.18)] lg:hidden"
+          onClick={close}
+          aria-hidden="true"
+        />
       )}
-      {children}
-    </aside>
+      <aside
+        role="complementary"
+        className="flex shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle max-lg:fixed max-lg:inset-y-0 max-lg:end-0 max-lg:z-40 max-lg:w-[min(380px,100%)] max-lg:shadow-pop lg:w-[380px]"
+      >
+        {close && (
+          <div
+            className={`flex h-14 shrink-0 items-center justify-end border-b border-border px-3 ${onClose ? '' : 'lg:hidden'}`}
+          >
+            <button
+              type="button"
+              onClick={close}
+              aria-label={closeLabel}
+              title={closeLabel}
+              className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+            >
+              <X size={18} strokeWidth={1.6} />
+            </button>
+          </div>
+        )}
+        {children}
+      </aside>
+    </>
   )
 }
 

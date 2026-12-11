@@ -22,6 +22,7 @@ import type {
   TraceStep,
 } from './types'
 import { ApiError } from './errors'
+import { detectLang } from '../lib/lang'
 
 const PASSAGES = passagesJson as unknown as Record<string, Passage>
 const STEP_MS = 650
@@ -124,7 +125,7 @@ const QA_REFUSED_AR: Script = {
   ],
   record: {
     answer:
-      'هذا السؤال خارج نطاق المجموعة (الجريدة الرسمية، 2020 ← 30/11/2026): لا يتناول أي مقطع في المجموعة نصاً صادراً سنة 1990. يمكنك السؤال عمّا تنص عليه النصوص المنشورة منذ 2020 في الموضوع نفسه.',
+      'هذا السؤال خارج نطاق المدونة (الجريدة الرسمية، 2020 ← 30/11/2026): لا يتناول أي مقطع في المدونة نصاً صادراً سنة 1990. يمكنك السؤال عمّا تنص عليه النصوص المنشورة منذ 2020 في الموضوع نفسه.',
     refused: true,
     citations: [],
     passages: [],
@@ -295,7 +296,7 @@ const CHECK_AR: Script = {
     { kind: 'answer', title: 'Report: 2 issue(s), 1 requirement(s) met', detail: { doc_type: 'عقد عمل محدد المدة', cut: false, findings: FINDINGS_AR } },
   ],
   record: {
-    answer: 'تقرير التحقق: خللان وشرط واحد مستوفى.',
+    answer: 'تقرير التحقق: مخالفتان وشرط واحد مستوفى.',
     refused: false,
     citations: [
       { text: 'المرسوم التنفيذي رقم 25-9002', article: '3' },
@@ -361,17 +362,26 @@ const DRAFT_AR: Script = {
   },
 }
 
-const AR_SCRIPT = /[؀-ۿ]/
-const isArabicUi = () => typeof document !== 'undefined' && document.documentElement.lang === 'ar'
+const uiLanguage = (): Language =>
+  typeof document !== 'undefined' && document.documentElement.lang === 'ar' ? 'ar' : 'fr'
 
+/** The typed text decides the answer's language; the interface only covers a blank input. */
 function pick(input: TaskInput): Script {
-  if (input.kind === 'document') {
-    const ar = AR_SCRIPT.test(input.instruction ?? '') || AR_SCRIPT.test(input.file.name) || isArabicUi()
-    return ar ? CHECK_AR : CHECK
-  }
-  if (input.kind === 'brief') return AR_SCRIPT.test(input.brief) ? DRAFT_AR : DRAFT
-  if (input.question.includes('1990')) return AR_SCRIPT.test(input.question) ? QA_REFUSED_AR : QA_REFUSED
-  return AR_SCRIPT.test(input.question) ? QA_AR : QA_FR
+  const typed =
+    input.kind === 'question'
+      ? input.question
+      : input.kind === 'brief'
+        ? input.brief
+        : (input.instruction ?? '')
+  const language =
+    detectLang(typed) ??
+    (input.kind === 'document' ? detectLang(input.file.name.replace(/\.[^.]+$/, '')) : null) ??
+    uiLanguage()
+  const ar = language === 'ar'
+  if (input.kind === 'document') return ar ? CHECK_AR : CHECK
+  if (input.kind === 'brief') return ar ? DRAFT_AR : DRAFT
+  if (input.question.includes('1990')) return ar ? QA_REFUSED_AR : QA_REFUSED
+  return ar ? QA_AR : QA_FR
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
