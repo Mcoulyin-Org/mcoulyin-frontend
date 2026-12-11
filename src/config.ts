@@ -1,7 +1,7 @@
 // Every setting of the front-end, read once from Vite env vars (.env.local, see .env.example).
 
 // The product name is not chosen yet: it lives here only, so a rename is one variable.
-export const APP_NAME: string = import.meta.env.VITE_APP_NAME || 'Legal Workbench'
+export const APP_NAME: string = import.meta.env.VITE_APP_NAME || 'Qanun'
 
 // Mock mode answers from src/api/mock.ts, with no back-end. On by default until the UI is wired.
 export const USE_MOCK: boolean = (import.meta.env.VITE_API_MOCK ?? '1') !== '0'
