@@ -1,7 +1,7 @@
 // The app shell (Design.md §7.1): rail · main (home, header, thread, composer) · side panel.
 
-import { Check, ChevronRight, FileCheck, History, MessageSquare, PanelRight, Pencil, Plus, Search } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Check, ChevronRight, FileCheck, PanelRight, Search } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { runTask } from './api/client'
 import { type DraftResult, type Finding, type TaskInput, type TaskResult, type TraceStep } from './api/types'
 import type { CiteContext } from './components/CitedText'
@@ -14,7 +14,7 @@ import { HistoryPage } from './components/HistoryPage'
 import { Home } from './components/Home'
 import { TaskError } from './components/TaskError'
 import { LookupDialog } from './components/LookupDialog'
-import { MobileHeader, MobileNav } from './components/MobileChrome'
+import { HistoryDrawer, MobileHeader, MobileNav, Sidebar } from './components/Chrome'
 import { FindingTag, Logo, Spinner } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
@@ -23,6 +23,7 @@ import { finalDetail, orderFindings } from './lib/result'
 import { addToHistory, historyInput, loadHistory, type HistoryEntry } from './lib/history'
 import { runningStep } from './lib/steps'
 import { useIsPhone } from './lib/media'
+import { useSidebarOpen } from './lib/sidebar'
 
 interface Run {
   input: TaskInput
@@ -30,8 +31,6 @@ interface Run {
   result: TaskResult | null
   error: Error | null
 }
-
-const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
 
 /** Under 1024px the side panel is an overlay, so it only opens on its own where it has room. */
 const panelHasRoom = () => window.matchMedia('(min-width: 1024px)').matches
@@ -59,6 +58,8 @@ export default function App() {
   const [lookupOpen, setLookupOpen] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
+  const [sidebarOpen, toggleSidebar] = useSidebarOpen()
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const controller = useRef<AbortController | null>(null)
   const phone = useIsPhone()
   const t = COPY[lang]
@@ -128,9 +129,9 @@ export default function App() {
 
   const toggleLang = () => setLang(lang === 'fr' ? 'ar' : 'fr')
 
+  // A mode in the navigation always starts a fresh task in it; the last one stays in the history.
   const chooseMode = (next: Mode) => {
-    if (next !== mode) newTask()
-    setShowHistory(false)
+    newTask()
     setMode(next)
   }
 
@@ -190,70 +191,26 @@ export default function App() {
     setLookupOpen(false)
   }
 
+  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
+
   const phoneTitle = showHistory ? t.history : home ? '' : checkStart ? t.newCheck : t.modeTitles[mode]
 
   return (
     <div className="flex h-full flex-col md:flex-row">
-      <MobileHeader
+      <MobileHeader lang={lang} title={phoneTitle} onOpenMenu={() => setDrawerOpen(true)} onToggleLang={toggleLang} />
+      <Sidebar
         lang={lang}
-        title={phoneTitle}
+        open={sidebarOpen}
+        onToggleOpen={toggleSidebar}
+        mode={mode}
+        showHistory={showHistory}
+        history={history}
+        activeResult={run?.result}
+        onChooseMode={chooseMode}
+        onOpenHistory={openHistory}
+        onOpenEntry={reopen}
         onToggleLang={toggleLang}
-        onOpenLookup={() => setLookupOpen(true)}
-        onHome={() => chooseMode('question')}
       />
-      {/* Rail */}
-      <nav className="hidden w-16 shrink-0 flex-col items-center gap-1.5 border-e border-border bg-bg-subtle py-4 md:flex">
-        <Logo />
-        <button
-          type="button"
-          onClick={newTask}
-          aria-label={t.newTask}
-          title={t.newTask}
-          className="flex size-10 items-center justify-center rounded-md border border-border bg-bg text-fg-icon hover:bg-bg-muted md:mt-[18px] md:mb-2.5"
-        >
-          <Plus size={18} strokeWidth={1.7} />
-        </button>
-        {(Object.keys(MODE_ICONS) as Mode[]).map((key) => {
-          const Icon = MODE_ICONS[key]
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => chooseMode(key)}
-              aria-current={!showHistory && mode === key ? 'page' : undefined}
-              aria-label={t.modeTitles[key]}
-              title={t.modeTitles[key]}
-              className={`flex size-10 items-center justify-center rounded-md text-fg-icon ${
-                !showHistory && mode === key ? 'bg-bg-active' : 'hover:bg-bg-muted'
-              }`}
-            >
-              <Icon size={20} strokeWidth={1.6} />
-            </button>
-          )
-        })}
-        <button
-          type="button"
-          onClick={openHistory}
-          aria-current={showHistory ? 'page' : undefined}
-          aria-label={t.history}
-          title={t.history}
-          className={`flex size-10 items-center justify-center rounded-md text-fg-icon ${
-            showHistory ? 'bg-bg-active' : 'hover:bg-bg-muted'
-          }`}
-        >
-          <History size={20} strokeWidth={1.6} />
-        </button>
-        <div className="hidden flex-1 md:block" />
-        <button
-          type="button"
-          onClick={toggleLang}
-          aria-label={t.switchLang}
-          title={t.switchLang}
-          className="flex size-10 items-center justify-center rounded-md text-[13px] font-semibold text-fg-icon hover:bg-bg-muted"
-        >
-          {lang === 'fr' ? 'FR' : 'ع'}
-        </button>
-      </nav>
 
       <div className="flex min-h-0 min-w-0 flex-1">
         {showHistory ? (
@@ -401,13 +358,19 @@ export default function App() {
           </SidePanel>
         )}
       </div>
-      <MobileNav
-        lang={lang}
-        mode={mode}
-        showHistory={showHistory}
-        onChooseMode={chooseMode}
-        onOpenHistory={openHistory}
-      />
+      <MobileNav lang={lang} mode={mode} showHistory={showHistory} onChooseMode={chooseMode} />
+      {drawerOpen && (
+        <HistoryDrawer
+          lang={lang}
+          history={history}
+          activeResult={run?.result}
+          onOpenEntry={reopen}
+          onOpenHistory={openHistory}
+          onOpenPassage={openPassage}
+          onNewTask={newTask}
+          onClose={closeDrawer}
+        />
+      )}
       {lookupOpen && (
         <LookupDialog lang={lang} onOpen={openPassage} onAsk={askAbout} onClose={() => setLookupOpen(false)} />
       )}

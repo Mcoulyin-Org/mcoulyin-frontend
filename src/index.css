@@ -216,6 +216,18 @@ body {
   }
 }
 
+/* The phone history drawer slides in from the start edge */
+@keyframes drawer-ltr {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-rtl {
+  from {
+    transform: translateX(100%);
+  }
+}
+
 /* Theme the parts of the browser the design does not draw */
 ::selection {
   background: var(--color-primary-tint);

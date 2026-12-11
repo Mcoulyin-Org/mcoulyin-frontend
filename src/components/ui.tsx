@@ -25,11 +25,13 @@ export function Logo({ size = 28 }: { size?: number }) {
   )
 }
 
-export function Wordmark() {
+export function Wordmark({ size = 28 }: { size?: number }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <Logo />
-      <span className="text-[20px] font-medium">{APP_NAME}</span>
+    <span className="flex min-w-0 items-center gap-2" dir="ltr">
+      <Logo size={size} />
+      <span className="truncate font-medium tracking-[-0.01em]" style={{ fontSize: Math.round(size * 0.8) }}>
+        {APP_NAME}
+      </span>
     </span>
   )
 }
@@ -105,9 +107,5 @@ const PLACEHOLDER = /(\[[^\][\n]{2,80}\])/g
 /** Text with its [PLACEHOLDERS] shown as tokens. */
 export function WithPlaceholders({ text }: { text: string }) {
   const parts = text.split(PLACEHOLDER)
-  return (
-    <>
-      {parts.map((part, i) => (i % 2 ? <PlaceholderToken key={i}>{part}</PlaceholderToken> : part))}
-    </>
-  )
+  return <>{parts.map((part, i) => (i % 2 ? <PlaceholderToken key={i}>{part}</PlaceholderToken> : part))}</>
 }

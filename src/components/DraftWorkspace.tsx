@@ -51,9 +51,9 @@ export function DraftWorkspace({
   const pane = chosen && chosen.result === result ? chosen.pane : answered ? 'draft' : 'conversation'
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col md:flex-row">
+    <div className="flex min-w-0 flex-1 flex-col lg:flex-row">
       {run && (
-        <div role="tablist" className="mx-4 mt-3 grid shrink-0 grid-cols-2 rounded-md bg-bg-segment p-[3px] md:hidden">
+        <div role="tablist" className="mx-4 mt-3 grid shrink-0 grid-cols-2 rounded-md bg-bg-segment p-[3px] lg:hidden">
           {(['conversation', 'draft'] as const).map((key) => (
             <button
               key={key}
@@ -73,8 +73,8 @@ export function DraftWorkspace({
       {/* Conversation */}
       <section
         aria-label={t.modeTitles.brief}
-        className={`flex min-h-0 flex-1 flex-col border-border bg-bg md:w-[460px] md:min-w-[360px] md:flex-none md:shrink md:border-e ${
-          pane === 'draft' ? 'max-md:hidden' : ''
+        className={`flex min-h-0 flex-1 flex-col border-border bg-bg lg:w-[460px] lg:min-w-[360px] lg:flex-none lg:shrink lg:border-e ${
+          pane === 'draft' ? 'max-lg:hidden' : ''
         }`}
       >
         <div className="hidden h-14 shrink-0 items-center gap-3 px-[22px] md:flex">
@@ -126,7 +126,7 @@ export function DraftWorkspace({
 
       {/* Editor */}
       <main
-        className={`min-h-0 min-w-0 flex-1 flex-col bg-bg-subtle ${pane === 'conversation' ? 'hidden md:flex' : 'flex'}`}
+        className={`min-h-0 min-w-0 flex-1 flex-col bg-bg-subtle ${pane === 'conversation' ? 'hidden lg:flex' : 'flex'}`}
       >
         {answered && ctx ? (
           <Editor result={answered} lang={lang} ctx={ctx} onOpenPassage={onOpenPassage} />
