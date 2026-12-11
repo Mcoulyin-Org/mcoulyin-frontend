@@ -244,6 +244,31 @@ body {
   }
 }
 
+/* Splash: the mark settles in alone, centred; the name then opens from it while the whole moves
+   left into place (the letters start at 26% of the wordmark; its mark's centre sits 35.6% left of
+   the middle) */
+@keyframes splash-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+@keyframes splash-reveal {
+  from {
+    clip-path: inset(0 74% 0 0);
+    transform: translateX(35.6%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
+@keyframes splash-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* A new screen settles in: a short fade and a 6px rise, once, when the screen changes */
 @keyframes enter {
   from {
