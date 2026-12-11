@@ -1,6 +1,6 @@
-# Legal Workbench: web UI
+# Qanun: web UI
 
-The web interface of the Algerian Legal Workbench (DevFest Algiers 2026): ask a question, check a
+The web interface of Qanun, the Algerian legal workbench (DevFest Algiers 2026): ask a question, check a
 document or draft one from a brief, in French or Arabic, and open the gazette passage behind every
 citation in one click. The back-end, the agents and the run command live in
 [qanun-backend](https://github.com/Mcoulyin-Org/qanun-backend); this repo only shows what its API
@@ -54,5 +54,5 @@ builds, `npm run lint` runs oxlint.
 | `src/i18n.ts` | French and Arabic copy (Arabic is a first draft, to review) |
 | `src/config.ts` | Every setting, from `VITE_*` env vars |
 
-The display name comes from `VITE_APP_NAME` only (default "Legal Workbench"): the product name is
-not chosen yet.
+The display name comes from `VITE_APP_NAME` only (default "Qanun"), so a rename is one
+setting plus this title.
