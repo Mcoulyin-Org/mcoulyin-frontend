@@ -15,6 +15,7 @@ import type { CiteContext } from './components/CitedText'
 import { AnswerBody, DraftBody, FindingsBody } from './components/Results'
 import { ProgressSteps, Section, SidePanel, SourceSection } from './components/SidePanel'
 import { Composer } from './components/Composer'
+import { MobileApp } from './components/mobile/MobileApp'
 import { FindingTag, Logo, Spinner, Wordmark } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
@@ -43,8 +44,22 @@ function citedTexts(result: TaskResult): string[] {
   return result.record.answer.split(/\n{2,}/)
 }
 
+function useIsMobile() {
+  const [mobile, setMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false,
+  )
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const onChange = (e: MediaQueryListEvent) => setMobile(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return mobile
+}
+
 export default function App() {
   const [lang, setLang] = useState<Lang>('fr')
+  const isMobile = useIsMobile()
   const [mode, setMode] = useState<Mode>('question')
   const [run, setRun] = useState<Run | null>(null)
   const [draft, setDraft] = useState('')
@@ -132,6 +147,8 @@ export default function App() {
     setOpenId(id)
     setPanelOpen(true)
   }
+
+  if (isMobile) return <MobileApp lang={lang} setLang={setLang} />
 
   return (
     <div className="flex h-full">

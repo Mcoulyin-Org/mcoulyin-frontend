@@ -37,7 +37,7 @@ function FindingRow({
   const refs = formatRefs(finding.citations, resultLang)
   const dir = resultLang === 'ar' ? 'rtl' : 'ltr'
   return (
-    <div className="grid grid-cols-[128px_1fr] gap-x-4 border-t border-border py-3.5">
+    <div className="finding-row grid grid-cols-[128px_1fr] gap-x-4 border-t border-border py-3.5">
       <div className="pt-0.5">
         <FindingTag status={finding.status} label={t.findings[finding.status]} />
       </div>

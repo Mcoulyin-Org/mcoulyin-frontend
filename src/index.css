@@ -173,6 +173,17 @@ body {
   .font-mono:lang(ar):not([dir='ltr']) {
     font-family: 'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace;
   }
+  /* Mobile touch targets and stacked findings (Design.md §16) */
+  .mobile-thread .citation-marker {
+    height: 24px;
+    min-width: 24px;
+    font-size: 12px;
+    line-height: 22px;
+  }
+  .mobile-thread .finding-row {
+    grid-template-columns: 1fr;
+    row-gap: 8px;
+  }
 }
 
 @keyframes spin {
