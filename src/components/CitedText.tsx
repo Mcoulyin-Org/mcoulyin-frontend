@@ -1,7 +1,7 @@
 // Answer or draft text with its inline references turned into citation markers.
 
 import { Fragment } from 'react'
-import type { Citation } from '../api/types'
+import type { Citation, Language } from '../api/types'
 import { segment, type Source } from '../lib/citations'
 import { isList, listItems } from '../lib/markdown'
 import { CitationMarker, WithPlaceholders } from './ui'
@@ -13,6 +13,7 @@ export interface CiteContext {
   activeId: string | null
   onOpen: (source: Source) => void
   label: string
+  language: Language
 }
 
 export function CitedText({ text, ctx }: { text: string; ctx: CiteContext }) {
@@ -55,6 +56,7 @@ export function CitedText({ text, ctx }: { text: string; ctx: CiteContext }) {
                 active={!!source.passageId && source.passageId === ctx.activeId}
                 onOpen={ctx.onOpen}
                 label={ctx.label}
+                language={ctx.language}
               />
             ))}
           </Fragment>

@@ -1,9 +1,9 @@
 // Small shared pieces: the logo, citation markers, placeholder tokens, finding tags, spinner.
 
 import type { ReactNode } from 'react'
-import type { FindingStatus } from '../api/types'
+import type { FindingStatus, Language } from '../api/types'
 import { APP_NAME } from '../config'
-import type { Source } from '../lib/citations'
+import { formatCitation, type Source } from '../lib/citations'
 
 /** The mark from the final screens: a cedar outline, rail at 28px, assistant avatar at 20px. */
 export function Logo({ size = 28 }: { size?: number }) {
@@ -50,19 +50,21 @@ export function CitationMarker({
   active,
   onOpen,
   label,
+  language,
 }: {
   source: Source
   active: boolean
   onOpen: (source: Source) => void
   label: string
+  language: Language
 }) {
-  const article = source.citation.article
+  const ref = formatCitation(source.citation, language)
   return (
     <button
       type="button"
       onClick={() => onOpen(source)}
-      aria-label={`${label} ${source.n} : ${source.citation.text}, art. ${article}`}
-      title={`${source.citation.text}, art. ${article}`}
+      aria-label={`${label} ${source.n}${language === 'ar' ? ': ' : ' : '}${ref}`}
+      title={ref}
       className={`mx-[2px] inline-flex h-[18px] min-w-[18px] -translate-y-[1px] items-center justify-center rounded-xs border px-1 align-middle text-[11px] leading-[18px] font-semibold transition-colors duration-[120ms] ${
         active
           ? 'border-primary bg-primary text-white'

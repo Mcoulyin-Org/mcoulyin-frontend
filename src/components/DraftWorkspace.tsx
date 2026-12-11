@@ -152,9 +152,14 @@ function Conversation({
         ? t.grounded(new Set(result.record.citations.map((c) => `${c.text}|${c.article}`)).size)
         : t.fallbackHeader
 
+  const resultLang = result?.trace.language
+  const resultDir = resultLang === 'ar' ? 'rtl' : 'ltr'
+
   return (
     <div className="flex flex-col gap-[18px] pt-2">
-      <p className="max-w-[330px] self-end rounded-xl bg-bg-muted px-4 py-3 text-body whitespace-pre-wrap">{brief}</p>
+      <p dir="auto" className="max-w-[330px] self-end rounded-xl bg-bg-muted px-4 py-3 text-body whitespace-pre-wrap">
+        {brief}
+      </p>
 
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-2.5 text-small text-fg-muted">
@@ -169,14 +174,16 @@ function Conversation({
       {result && outcome !== 'answered' && (
         <div className="space-y-2">
           <FindingTag status="refused" label={outcome === 'refused' ? t.refusedHeader : t.fallbackHeader} />
-          <p className="text-body">{result.record.answer}</p>
+          <p className="text-body" lang={resultLang} dir={resultDir}>
+            {result.record.answer}
+          </p>
         </div>
       )}
 
       {draft && ctx && draft.notes.length > 0 && (
         <section className="rounded-lg bg-bg-subtle px-4 py-3.5">
           <h3 className="mb-1.5 text-small font-semibold">{t.notes}</h3>
-          <ul className="list-disc space-y-1.5 ps-5 text-body">
+          <ul lang={resultLang} dir={resultDir} className="list-disc space-y-1.5 ps-5 text-body">
             {draft.notes.map((note, i) => (
               <li key={i}>
                 <CitedText text={note} ctx={ctx} />
@@ -188,7 +195,7 @@ function Conversation({
       {draft && draft.missing.length > 0 && (
         <section className="rounded-lg bg-bg-subtle px-4 py-3.5">
           <h3 className="mb-1.5 text-small font-semibold">{t.missingFacts}</h3>
-          <ul className="list-disc space-y-1 ps-5 text-body">
+          <ul lang={resultLang} dir={resultDir} className="list-disc space-y-1 ps-5 text-body">
             {draft.missing.map((fact, i) => (
               <li key={i}>{fact}</li>
             ))}
@@ -303,7 +310,13 @@ function Editor({
             <div role="tabpanel" className="px-6 py-2">
               {obligations.length ? (
                 obligations.map((o) => (
-                  <ObligationRow key={o.id} obligation={o} lang={lang} onOpenPassage={onOpenPassage} />
+                  <ObligationRow
+                    key={o.id}
+                    obligation={o}
+                    lang={lang}
+                    resultLang={language}
+                    onOpenPassage={onOpenPassage}
+                  />
                 ))
               ) : (
                 <p className="py-4 text-body text-fg-muted">{t.noObligations}</p>
@@ -340,10 +353,12 @@ function Tag({ children, tint }: { children: ReactNode; tint?: boolean }) {
 function ObligationRow({
   obligation,
   lang,
+  resultLang,
   onOpenPassage,
 }: {
   obligation: Obligation
   lang: Lang
+  resultLang: Lang
   onOpenPassage: (id: string) => void
 }) {
   const t = COPY[lang]
@@ -357,7 +372,9 @@ function ObligationRow({
     <div className="grid grid-cols-[128px_1fr] gap-x-4 border-t border-bg-active py-3.5 first:border-t-0">
       <div className="pt-0.5">{tag}</div>
       <div className="min-w-0">
-        <p className="text-body">{obligation.text}</p>
+        <p className="text-body" lang={resultLang} dir={resultLang === 'ar' ? 'rtl' : 'ltr'}>
+          {obligation.text}
+        </p>
         {obligation.passages[0] && (
           <button
             type="button"
