@@ -30,7 +30,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5 pt-14">
+    <form onSubmit={submit} className="flex flex-col gap-5 pt-2 md:pt-14">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-[24px] leading-[32px] font-medium tracking-[-0.01em] rtl:leading-[40px] rtl:tracking-normal">
           {t.modeTitles.document}
@@ -112,16 +112,16 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
           onChange={(e) => setInstruction(e.target.value)}
           dir={instruction ? 'auto' : undefined}
           placeholder={t.whatToCheckExample}
-          className="resize-none rounded-md border border-border px-3 py-2.5 text-body outline-none placeholder:text-fg-muted focus:border-border-strong"
+          className="resize-none rounded-md border border-border px-3 py-2.5 text-[16px] md:text-body outline-none placeholder:text-fg-muted focus:border-border-strong"
         />
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
         <button
           type="submit"
           disabled={!file}
           aria-describedby={file ? undefined : ids.hint}
-          className="h-9 rounded-md bg-ink px-4 text-[14px] font-medium text-white hover:bg-ink-hover disabled:bg-bg-muted disabled:text-fg-muted"
+          className="h-12 rounded-md md:h-9 bg-ink px-4 text-[14px] font-medium text-white hover:bg-ink-hover disabled:bg-bg-muted disabled:text-fg-muted"
         >
           {t.startCheck}
         </button>

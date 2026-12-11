@@ -179,6 +179,10 @@ const fr = {
   historyEmptyBody: 'Vos questions, vérifications et brouillons apparaîtront ici.',
   historyNoMatch: 'Aucune tâche ne correspond à cette recherche.',
   historyIdHint: 'Appuyez sur Entrée pour ouvrir ce passage.',
+  sheetTitle: 'Sources et étapes',
+  sourcesSummary: (sources: number, steps: number) =>
+    `${sources} source${sources > 1 ? 's' : ''} · ${steps} étape${steps > 1 ? 's' : ''}`,
+  conversationTab: 'Conversation',
 }
 
 type Copy = typeof fr
@@ -351,6 +355,10 @@ const ar: Copy = {
   historyEmptyBody: 'ستظهر هنا أسئلتك وعمليات التحقق ومسوداتك.',
   historyNoMatch: 'لا توجد مهمة تطابق هذا البحث.',
   historyIdHint: 'اضغط \u2066Enter\u2069 لفتح هذا المقطع.',
+  sheetTitle: 'المصادر والخطوات',
+  sourcesSummary: (sources: number, steps: number) =>
+    `${arPlural(sources, 'مصدر واحد', 'مصدران', 'مصادر', 'مصدراً', 'لا مصادر')} · ${arPlural(steps, 'خطوة واحدة', 'خطوتان', 'خطوات', 'خطوة')}`,
+  conversationTab: 'المحادثة',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

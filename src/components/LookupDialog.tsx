@@ -67,7 +67,7 @@ export function LookupDialog({
   const p = view?.passage
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-center bg-[rgb(26_28_27/0.18)] pt-[140px]"
+      className="fixed inset-0 z-50 flex justify-center bg-[rgb(26_28_27/0.18)] pt-3 md:pt-[140px]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -87,7 +87,7 @@ export function LookupDialog({
             placeholder={t.lookupPlaceholder}
             dir={value ? 'ltr' : undefined}
             spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[14px] outline-none placeholder:font-sans placeholder:text-fg-muted"
+            className="min-w-0 flex-1 bg-transparent font-mono text-[16px] outline-none md:text-[14px] placeholder:font-sans placeholder:text-fg-muted"
           />
           {valid && !current && <Spinner />}
           <kbd className="rounded-sm border border-border px-1.5 font-mono text-[12px] text-fg-muted">Esc</kbd>

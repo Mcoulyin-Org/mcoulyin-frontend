@@ -46,15 +46,38 @@ export function DraftWorkspace({
   const t = COPY[lang]
   const result = run?.result ?? null
   const answered = result?.trace.outcome === 'answered' ? result : null
+  // Phones show one pane at a time (M-FR-Draft): the draft once it exists, unless the user picks.
+  const [chosen, setChosen] = useState<{ result: TaskResult | null; pane: 'conversation' | 'draft' } | null>(null)
+  const pane = chosen && chosen.result === result ? chosen.pane : answered ? 'draft' : 'conversation'
 
   return (
-    <div className="flex min-w-0 flex-1">
+    <div className="flex min-w-0 flex-1 flex-col md:flex-row">
+      {run && (
+        <div role="tablist" className="mx-4 mt-3 grid shrink-0 grid-cols-2 rounded-md bg-bg-segment p-[3px] md:hidden">
+          {(['conversation', 'draft'] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={pane === key}
+              onClick={() => setChosen({ result, pane: key })}
+              className={`h-10 rounded-[8px] text-[13.5px] font-medium ${
+                pane === key ? 'bg-bg text-fg shadow-[0_0_0_1px_var(--color-border)]' : 'text-fg-muted'
+              }`}
+            >
+              {key === 'conversation' ? t.conversationTab : t.draftPane}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Conversation */}
       <section
         aria-label={t.modeTitles.brief}
-        className="flex w-[460px] min-w-[360px] shrink flex-col border-e border-border bg-bg"
+        className={`flex min-h-0 flex-1 flex-col border-border bg-bg md:w-[460px] md:min-w-[360px] md:flex-none md:shrink md:border-e ${
+          pane === 'draft' ? 'max-md:hidden' : ''
+        }`}
       >
-        <div className="flex h-14 shrink-0 items-center gap-3 px-[22px]">
+        <div className="hidden h-14 shrink-0 items-center gap-3 px-[22px] md:flex">
           <h1 className="truncate text-[15px] leading-[22px] font-medium">{t.modeTitles.brief}</h1>
           {USE_MOCK && (
             <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
@@ -62,11 +85,11 @@ export function DraftWorkspace({
             </span>
           )}
         </div>
-        <div className="flex-1 overflow-y-auto px-[22px] pb-4">
+        <div className="flex-1 overflow-y-auto px-4 pb-4 md:px-[22px]">
           {run ? (
             <Conversation run={run} lang={lang} ctx={ctx} running={running} onRetry={onRetry} />
           ) : (
-            <div className="flex flex-col gap-3.5 pt-10">
+            <div className="flex flex-col gap-3.5 pt-6 md:pt-10">
               <h2 className="text-[22px] leading-[30px] font-medium tracking-[-0.01em] rtl:leading-[38px] rtl:tracking-normal">
                 {t.draftHeading}
               </h2>
@@ -86,7 +109,7 @@ export function DraftWorkspace({
             </div>
           )}
         </div>
-        <div className="px-[22px] pt-3.5 pb-5">
+        <div className="px-3 pt-2 pb-3 md:px-[22px] md:pt-3.5 md:pb-5">
           <Composer
             mode="brief"
             lang={lang}
@@ -97,20 +120,22 @@ export function DraftWorkspace({
             setDraft={setDraft}
             placeholder={t.draftPlaceholder}
           />
-          <p className="mt-2 text-center text-caption text-fg-muted">{t.disclaimer}</p>
+          <p className="mt-2 hidden text-center text-caption text-fg-muted md:block">{t.disclaimer}</p>
         </div>
       </section>
 
       {/* Editor */}
-      <main className="flex min-w-0 flex-1 flex-col bg-bg-subtle">
+      <main
+        className={`min-h-0 min-w-0 flex-1 flex-col bg-bg-subtle ${pane === 'conversation' ? 'hidden md:flex' : 'flex'}`}
+      >
         {answered && ctx ? (
           <Editor result={answered} lang={lang} ctx={ctx} onOpenPassage={onOpenPassage} />
         ) : (
           <>
-            <div className="flex h-14 shrink-0 items-center border-b border-border bg-bg px-7 text-[15px] font-medium text-fg-muted">
+            <div className="hidden h-14 shrink-0 items-center border-b border-border bg-bg px-7 text-[15px] font-medium text-fg-muted md:flex">
               {t.draftPane}
             </div>
-            <div className="m-7 mt-6 flex flex-1 flex-col items-center justify-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-border-strong p-6 text-center">
+            <div className="m-4 flex flex-1 md:m-7 md:mt-6 flex-col items-center justify-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-border-strong p-6 text-center">
               {running ? <Spinner size={20} /> : <FileText size={28} strokeWidth={1.6} className="text-fg-muted" />}
               <span className="text-[15px] font-medium">{running ? t.drafting : t.draftEmptyTitle}</span>
               {!running && (
@@ -235,7 +260,7 @@ function Editor({
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-bg px-7">
+      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-bg px-4 md:px-7">
         <h2 className="min-w-0 truncate text-[15px] font-medium">
           {draft?.doc_type ? (
             lang === language ? (
@@ -264,7 +289,7 @@ function Editor({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <dl className="flex flex-col gap-0.5 px-7 pt-4 pb-2">
+        <dl className="flex flex-col gap-0.5 px-4 pt-4 pb-2 md:px-7">
           {draft?.doc_type && (
             <PropertyRow label={t.propType}>
               <Tag>
@@ -296,7 +321,7 @@ function Editor({
           )}
         </dl>
 
-        <div className="mx-7 mt-2 mb-6 flex flex-col rounded-lg border border-border bg-bg">
+        <div className="mx-3 mt-2 mb-6 flex flex-col rounded-lg border border-border bg-bg md:mx-7">
           <div className="flex h-[46px] shrink-0 items-center border-b border-bg-active px-3.5">
             <div role="tablist" className="ms-auto flex gap-0.5">
               {(['draft', 'obligations'] as const).map((key) => (
@@ -320,12 +345,12 @@ function Editor({
               role="tabpanel"
               lang={language}
               dir={language === 'ar' ? 'rtl' : 'ltr'}
-              className="law-body max-w-[720px] px-10 py-[26px]"
+              className="law-body max-w-[720px] px-5 py-5 md:px-10 md:py-[26px]"
             >
               <CitedMarkdown text={document} ctx={ctx} />
             </article>
           ) : (
-            <div role="tabpanel" className="px-6 py-2">
+            <div role="tabpanel" className="px-4 py-2 md:px-6">
               {obligations.length ? (
                 obligations.map((o) => (
                   <ObligationRow
@@ -349,7 +374,7 @@ function Editor({
 
 function PropertyRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] items-center gap-2 py-1 text-[13px]">
+    <div className="grid grid-cols-[104px_1fr] items-center gap-2 py-1 text-[13px] md:grid-cols-[120px_1fr]">
       <dt className="text-fg-muted">{label}</dt>
       <dd className="flex items-center">{children}</dd>
     </div>
@@ -359,7 +384,7 @@ function PropertyRow({ label, children }: { label: string; children: ReactNode }
 function Tag({ children, tint }: { children: ReactNode; tint?: boolean }) {
   return (
     <span
-      className={`inline-flex h-7 items-center rounded-md px-2.5 text-[13px] ${
+      className={`inline-flex min-h-7 items-center rounded-md px-2.5 py-0.5 text-[13px] ${
         tint ? 'bg-primary-tint text-primary' : 'bg-bg-muted text-fg'
       }`}
     >
@@ -387,7 +412,7 @@ function ObligationRow({
       <FindingTag status={obligation.status} label={t.findings[obligation.status]} />
     )
   return (
-    <div className="grid grid-cols-[128px_1fr] gap-x-4 border-t border-bg-active py-3.5 first:border-t-0">
+    <div className="grid gap-x-4 gap-y-1.5 border-t border-bg-active py-3.5 first:border-t-0 md:grid-cols-[128px_1fr]">
       <div className="pt-0.5">{tag}</div>
       <div className="min-w-0">
         <p className="text-body" lang={resultLang} dir={resultLang === 'ar' ? 'rtl' : 'ltr'}>

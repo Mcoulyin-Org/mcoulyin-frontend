@@ -202,6 +202,35 @@ body {
   }
 }
 
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The phone source sheet rises from the bottom edge (M-FR-Evidence) */
+@keyframes sheet {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* Theme the parts of the browser the design does not draw */
+::selection {
+  background: var(--color-primary-tint);
+  color: var(--color-fg);
+}
+input,
+textarea {
+  caret-color: var(--color-primary);
+}
+@media (hover: none) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -65,7 +65,7 @@ export function CitationMarker({
       onClick={() => onOpen(source)}
       aria-label={`${label} ${source.n}${language === 'ar' ? ': ' : ' : '}${ref}`}
       title={ref}
-      className={`mx-[2px] inline-flex h-[18px] min-w-[18px] -translate-y-[1px] items-center justify-center rounded-xs border px-1 align-middle text-[11px] leading-[18px] font-semibold transition-colors duration-[120ms] ${
+      className={`mx-[2px] inline-flex h-6 min-w-6 max-md:rounded-[6px] max-md:text-[12px] md:h-[18px] md:min-w-[18px] -translate-y-[1px] items-center justify-center rounded-xs border px-1 align-middle text-[11px] leading-[18px] font-semibold transition-colors duration-[120ms] ${
         active
           ? 'border-primary bg-primary text-white'
           : 'border-primary-border bg-bg text-primary hover:bg-primary-tint'

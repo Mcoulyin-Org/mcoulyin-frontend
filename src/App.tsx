@@ -1,15 +1,9 @@
 // The app shell (Design.md §7.1): rail · main (home, header, thread, composer) · side panel.
 
-import { FileCheck, History, MessageSquare, PanelRight, Pencil, Plus, Search } from 'lucide-react'
+import { Check, ChevronRight, FileCheck, History, MessageSquare, PanelRight, Pencil, Plus, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { runTask } from './api/client'
-import {
-  type DraftResult,
-  type Finding,
-  type TaskInput,
-  type TaskResult,
-  type TraceStep,
-} from './api/types'
+import { type DraftResult, type Finding, type TaskInput, type TaskResult, type TraceStep } from './api/types'
 import type { CiteContext } from './components/CitedText'
 import { AnswerBody, FindingsBody } from './components/Results'
 import { ProgressSteps, Section, SidePanel, SourceSection } from './components/SidePanel'
@@ -20,6 +14,7 @@ import { HistoryPage } from './components/HistoryPage'
 import { Home } from './components/Home'
 import { TaskError } from './components/TaskError'
 import { LookupDialog } from './components/LookupDialog'
+import { MobileHeader, MobileNav } from './components/MobileChrome'
 import { FindingTag, Logo, Spinner } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
@@ -27,6 +22,7 @@ import { formatRefs, segment, sourceList, type Source } from './lib/citations'
 import { finalDetail, orderFindings } from './lib/result'
 import { addToHistory, historyInput, loadHistory, type HistoryEntry } from './lib/history'
 import { runningStep } from './lib/steps'
+import { useIsPhone } from './lib/media'
 
 interface Run {
   input: TaskInput
@@ -61,6 +57,7 @@ export default function App() {
   const [showHistory, setShowHistory] = useState(false)
   const [history, setHistory] = useState<HistoryEntry[]>(loadHistory)
   const controller = useRef<AbortController | null>(null)
+  const phone = useIsPhone()
   const t = COPY[lang]
 
   useEffect(() => {
@@ -94,7 +91,7 @@ export default function App() {
     const abort = new AbortController()
     controller.current = abort
     setOpenId(null)
-    setPanelOpen(true)
+    setPanelOpen(!phone)
     setRun({ input, steps: [], result: null, error: null })
     try {
       const result = await runTask(
@@ -143,7 +140,7 @@ export default function App() {
     setShowHistory(false)
     setMode(entry.kind === 'question' ? 'question' : entry.kind)
     setOpenId(null)
-    setPanelOpen(true)
+    setPanelOpen(!phone)
     setRun({ input: historyInput(entry), steps: entry.result.trace.steps, result: entry.result, error: null })
   }
 
@@ -187,10 +184,19 @@ export default function App() {
     setLookupOpen(false)
   }
 
+  const phoneTitle = showHistory ? t.history : home ? '' : checkStart ? t.newCheck : t.modeTitles[mode]
+
   return (
-    <div className="flex h-full">
+    <div className="flex h-full flex-col md:flex-row">
+      <MobileHeader
+        lang={lang}
+        title={phoneTitle}
+        onToggleLang={toggleLang}
+        onOpenLookup={() => setLookupOpen(true)}
+        onHome={() => chooseMode('question')}
+      />
       {/* Rail */}
-      <nav className="flex w-16 shrink-0 flex-col items-center gap-1.5 border-e border-border bg-bg-subtle py-4">
+      <nav className="hidden w-16 shrink-0 flex-col items-center gap-1.5 border-e border-border bg-bg-subtle py-4 md:flex">
         <Logo />
         <button
           type="button"
@@ -243,135 +249,158 @@ export default function App() {
         </button>
       </nav>
 
-      {showHistory ? (
-        <HistoryPage
-          entries={history}
-          lang={lang}
-          onOpen={reopen}
-          onOpenPassage={openPassage}
-          onNewTask={newTask}
-        />
-      ) : drafting ? (
-        <DraftWorkspace
-          run={run}
-          lang={lang}
-          ctx={ctx}
-          running={running}
-          draft={draft}
-          setDraft={setDraft}
-          onSubmit={start}
-          onStop={stop}
-          onRetry={() => run && start(run.input)}
-          onOpenPassage={(id) => {
-            setOpenId(id)
-            setPanelOpen(true)
-          }}
-        />
-      ) : home ? (
-        <Home
-          lang={lang}
-          draft={draft}
-          setDraft={setDraft}
-          onSubmit={start}
-          onChooseMode={chooseMode}
-          onToggleLang={toggleLang}
-          onOpenLookup={() => setLookupOpen(true)}
-        />
-      ) : (
-        <main className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-5">
-            <h1 className="truncate text-[15px] leading-[22px] font-medium">
-              {checkStart ? t.newCheck : t.modeTitles[mode]}
-            </h1>
-            {USE_MOCK && (
-              <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
-                mock
-              </span>
-            )}
-            <div className="flex-1" />
-            <button
-              type="button"
-              onClick={() => setLookupOpen(true)}
-              aria-label={t.idLookup}
-              title={`${t.idLookup} (⌘K)`}
-              className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
-            >
-              <Search size={18} strokeWidth={1.6} />
-            </button>
-            {hasPanel && (
+      <div className="flex min-h-0 min-w-0 flex-1">
+        {showHistory ? (
+          <HistoryPage entries={history} lang={lang} onOpen={reopen} onOpenPassage={openPassage} onNewTask={newTask} />
+        ) : drafting ? (
+          <DraftWorkspace
+            run={run}
+            lang={lang}
+            ctx={ctx}
+            running={running}
+            draft={draft}
+            setDraft={setDraft}
+            onSubmit={start}
+            onStop={stop}
+            onRetry={() => run && start(run.input)}
+            onOpenPassage={(id) => {
+              setOpenId(id)
+              setPanelOpen(true)
+            }}
+          />
+        ) : home ? (
+          <Home
+            lang={lang}
+            draft={draft}
+            setDraft={setDraft}
+            onSubmit={start}
+            onChooseMode={chooseMode}
+            onToggleLang={toggleLang}
+            onOpenLookup={() => setLookupOpen(true)}
+          />
+        ) : (
+          <main className="flex min-w-0 flex-1 flex-col">
+            <header className="hidden h-14 shrink-0 items-center gap-3 border-b border-border px-5 md:flex">
+              <h1 className="truncate text-[15px] leading-[22px] font-medium">
+                {checkStart ? t.newCheck : t.modeTitles[mode]}
+              </h1>
+              {USE_MOCK && (
+                <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
+                  mock
+                </span>
+              )}
+              <div className="flex-1" />
               <button
                 type="button"
-                onClick={() => setPanelOpen(!panelOpen)}
-                aria-label={panelOpen ? t.closePanel : t.openPanel}
-                aria-pressed={panelOpen}
+                onClick={() => setLookupOpen(true)}
+                aria-label={t.idLookup}
+                title={`${t.idLookup} (⌘K)`}
                 className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
               >
-                <PanelRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" />
+                <Search size={18} strokeWidth={1.6} />
               </button>
-            )}
-          </header>
-
-          <div className="flex-1 overflow-y-auto">
-            <div className={`mx-auto w-full px-6 py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}>
-              {run ? (
-                <Thread run={run} lang={lang} ctx={ctx} onRetry={() => start(run.input)} />
-              ) : (
-                <CheckStart lang={lang} onSubmit={start} />
+              {hasPanel && (
+                <button
+                  type="button"
+                  onClick={() => setPanelOpen(!panelOpen)}
+                  aria-label={panelOpen ? t.closePanel : t.openPanel}
+                  aria-pressed={panelOpen}
+                  className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+                >
+                  <PanelRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" />
+                </button>
               )}
+            </header>
+
+            <div className="flex-1 overflow-y-auto">
+              <div
+                className={`mx-auto w-full px-4 py-5 md:px-6 md:py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}
+              >
+                {run ? (
+                  <Thread
+                    run={run}
+                    lang={lang}
+                    ctx={ctx}
+                    sourceCount={sources.length}
+                    onRetry={() => start(run.input)}
+                    onOpenSheet={() => (!openId && sources[0] ? openSource(sources[0]) : setPanelOpen(true))}
+                  />
+                ) : (
+                  <CheckStart lang={lang} onSubmit={start} />
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="mx-auto w-full max-w-[760px] px-6 pb-5">
-            {!checkStart && (
-              <Composer
-                mode={mode}
-                lang={lang}
-                running={running}
-                onSubmit={start}
-                onStop={stop}
-                draft={draft}
-                setDraft={setDraft}
-                placeholder={
-                  run?.result && mode === 'question'
-                    ? run.result.trace.outcome === 'answered'
-                      ? t.followUp
-                      : t.askAnother
-                    : undefined
-                }
-              />
-            )}
-            <p className="mt-2 text-center text-caption text-fg-muted">
-              {t.collection} {t.disclaimer}
-            </p>
-          </div>
-        </main>
-      )}
-
-      {panelOpen && hasPanel && (
-        <SidePanel onClose={drafting ? () => setOpenId(null) : undefined} closeLabel={t.closePanel}>
-          {!drafting && (
-            <Section
-              title={t.progress}
-              meta={run ? t.stepsMeta(run.steps.length, run.result ? run.steps.length : run.steps.length + 1) : null}
-            >
-              {run ? (
-                <ProgressSteps steps={run.steps} running={running} kind={run.input.kind} lang={lang} />
-              ) : (
-                <p className="text-small text-fg-muted">—</p>
+            <div className="mx-auto w-full max-w-[760px] px-3 pt-2 pb-3 md:px-6 md:pt-0 md:pb-5">
+              {!checkStart && (
+                <Composer
+                  mode={mode}
+                  lang={lang}
+                  running={running}
+                  onSubmit={start}
+                  onStop={stop}
+                  draft={draft}
+                  setDraft={setDraft}
+                  placeholder={
+                    run?.result && mode === 'question'
+                      ? run.result.trace.outcome === 'answered'
+                        ? t.followUp
+                        : t.askAnother
+                      : undefined
+                  }
+                />
               )}
-            </Section>
-          )}
-          <SourceSection
-            key={lang}
-            sources={sources}
-            passageId={openId}
-            onSelect={setOpenId}
-            lang={lang}
-            emptyTitle={run?.result?.trace.outcome === 'refused' ? t.noSourceRefused : undefined}
-            emptyNote={running ? t.sourcesSoon : undefined}
-          />
-        </SidePanel>
-      )}
+              <p className="mt-2 hidden text-center text-caption text-fg-muted md:block">
+                {t.collection} {t.disclaimer}
+              </p>
+            </div>
+          </main>
+        )}
+
+        {panelOpen && hasPanel && (
+          <SidePanel
+            onClose={drafting ? () => setOpenId(null) : undefined}
+            closeLabel={t.closePanel}
+            sheet={
+              phone
+                ? {
+                    title: drafting || !run ? t.source : t.sheetTitle,
+                    onClose: () => (drafting || !run ? setOpenId(null) : setPanelOpen(false)),
+                  }
+                : undefined
+            }
+          >
+            {!drafting && (
+              <Section
+                title={t.progress}
+                meta={run ? t.stepsMeta(run.steps.length, run.result ? run.steps.length : run.steps.length + 1) : null}
+              >
+                {run ? (
+                  <ProgressSteps steps={run.steps} running={running} kind={run.input.kind} lang={lang} />
+                ) : (
+                  <p className="text-small text-fg-muted">—</p>
+                )}
+              </Section>
+            )}
+            <SourceSection
+              key={lang}
+              sources={sources}
+              passageId={openId}
+              onSelect={setOpenId}
+              lang={lang}
+              emptyTitle={run?.result?.trace.outcome === 'refused' ? t.noSourceRefused : undefined}
+              emptyNote={running ? t.sourcesSoon : undefined}
+            />
+          </SidePanel>
+        )}
+      </div>
+      <MobileNav
+        lang={lang}
+        mode={mode}
+        showHistory={showHistory}
+        onChooseMode={chooseMode}
+        onOpenHistory={openHistory}
+      />
       {lookupOpen && (
         <LookupDialog lang={lang} onOpen={openPassage} onAsk={askAbout} onClose={() => setLookupOpen(false)} />
       )}
@@ -383,12 +412,16 @@ function Thread({
   run,
   lang,
   ctx,
+  sourceCount,
   onRetry,
+  onOpenSheet,
 }: {
   run: Run
   lang: Lang
   ctx: CiteContext | null
+  sourceCount: number
   onRetry: () => void
+  onOpenSheet: () => void
 }) {
   const t = COPY[lang]
   const { input, result } = run
@@ -451,6 +484,20 @@ function Thread({
             {result.trace.task_kind === 'question' && <AnswerBody result={result} ctx={ctx} />}
             {result.trace.task_kind === 'document' && <FindingsBody result={result} lang={lang} ctx={ctx} />}
           </>
+        )}
+        {/* Phones keep sources and steps in a sheet (M-FR-Answer) */}
+        {result && (
+          <button
+            type="button"
+            onClick={onOpenSheet}
+            className="mt-5 flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-border bg-bg-subtle px-3.5 text-start text-[14px] font-medium active:bg-bg-muted md:hidden"
+          >
+            <span className="flex items-center gap-2">
+              {t.sourcesSummary(sourceCount, run.steps.length)}
+              <Check size={15} strokeWidth={2} className="text-primary" aria-hidden />
+            </span>
+            <ChevronRight size={16} strokeWidth={1.6} className="text-fg-muted rtl:-scale-x-100" aria-hidden />
+          </button>
         )}
       </div>
     </div>
