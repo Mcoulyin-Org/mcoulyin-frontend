@@ -1,55 +1,178 @@
-// Finished tasks, kept in this browser only (S-FR-HistoryEmpty). A document is stored by its name:
-// the file itself stays on the user's machine.
+// Multi-turn conversations, kept in this browser only (localStorage). A document is stored by its
+// name: the file itself stays on the user's machine.
 
 import type { TaskInput, TaskKind, TaskResult } from '../api/types'
 
-const KEY = 'workbench.history.v1'
+const KEY = 'workbench.conversations.v2'
+const LEGACY_KEY = 'workbench.history.v1'
 const MAX = 50
 
-export interface HistoryEntry {
+export interface SavedTurn {
   id: string
   kind: TaskKind
-  title: string // the question, the brief, or the document's name
+  prompt: string // the question, the brief, or the document's name
   instruction?: string
-  createdAt: string // ISO time
   result: TaskResult
 }
 
-export function loadHistory(): HistoryEntry[] {
+export interface Conversation {
+  id: string
+  kind: TaskKind
+  title: string
+  createdAt: string // ISO time
+  updatedAt: string // ISO time
+  turns: SavedTurn[]
+}
+
+export type DateGroup = 'today' | 'yesterday' | 'week' | 'older'
+
+interface LegacyEntry {
+  id: string
+  kind: TaskKind
+  title: string
+  instruction?: string
+  createdAt: string
+  result: TaskResult
+}
+
+function makeChatId(): string {
+  return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+function promptOf(input: TaskInput): string {
+  return input.kind === 'question' ? input.question : input.kind === 'brief' ? input.brief : input.file.name
+}
+
+function persist(list: Conversation[]): Conversation[] {
+  const capped = list.slice(0, MAX)
+  for (let next = capped; next.length >= 0; next = next.slice(0, -1)) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next))
+      return next
+    } catch {
+      if (next.length === 0) break
+    }
+  }
+  return list
+}
+
+export function loadConversations(): Conversation[] {
   try {
     const raw = localStorage.getItem(KEY)
-    const entries = raw ? JSON.parse(raw) : []
-    return Array.isArray(entries) ? entries : []
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+    const legacyRaw = localStorage.getItem(LEGACY_KEY)
+    if (!legacyRaw) return []
+    const legacy = JSON.parse(legacyRaw) as LegacyEntry[]
+    if (!Array.isArray(legacy)) return []
+    const migrated: Conversation[] = legacy.map((e) => ({
+      id: e.id,
+      kind: e.kind,
+      title: e.title,
+      createdAt: e.createdAt,
+      updatedAt: e.createdAt,
+      turns: [
+        {
+          id: `${e.id}-0`,
+          kind: e.kind,
+          prompt: e.title,
+          instruction: e.instruction,
+          result: e.result,
+        },
+      ],
+    }))
+    return persist(migrated)
   } catch {
     return []
   }
 }
 
-/** Saves a finished task first in the list; returns the new list. Storage errors keep the old one. */
-export function addToHistory(input: TaskInput, result: TaskResult, entries: HistoryEntry[]): HistoryEntry[] {
-  const entry: HistoryEntry = {
-    id: `${Date.now()}-${result.record.id}`,
+/** Appends (or replaces on retry) a finished turn in the active conversation and moves it to the top. */
+export function saveTurn(
+  chatId: string | null,
+  turnId: string,
+  input: TaskInput,
+  result: TaskResult,
+  conversations: Conversation[],
+): { chatId: string; conversations: Conversation[] } {
+  const now = new Date().toISOString()
+  const turn: SavedTurn = {
+    id: turnId,
     kind: input.kind,
-    title: input.kind === 'question' ? input.question : input.kind === 'brief' ? input.brief : input.file.name,
+    prompt: promptOf(input),
     instruction: input.kind === 'question' ? undefined : input.instruction,
-    createdAt: new Date().toISOString(),
     result,
   }
-  // Drop the oldest entries until the list fits in storage.
-  for (let next = [entry, ...entries].slice(0, MAX); next.length; next = next.slice(0, -1)) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next))
-      return next
-    } catch {
-      // quota exceeded: try with one fewer
+  const existing = chatId ? conversations.find((c) => c.id === chatId) : undefined
+  let updated: Conversation
+  let rest: Conversation[]
+  if (existing) {
+    const idx = existing.turns.findIndex((t) => t.id === turnId)
+    const turns =
+      idx >= 0 ? existing.turns.map((t, i) => (i === idx ? turn : t)) : [...existing.turns, turn]
+    updated = { ...existing, updatedAt: now, turns }
+    rest = conversations.filter((c) => c.id !== existing.id)
+  } else {
+    const id = chatId ?? makeChatId()
+    updated = {
+      id,
+      kind: input.kind,
+      title: turn.prompt,
+      createdAt: now,
+      updatedAt: now,
+      turns: [turn],
     }
+    rest = conversations
   }
-  return entries
+  const saved = persist([updated, ...rest])
+  return { chatId: updated.id, conversations: saved }
 }
 
-/** The input a stored task was run with. A document comes back as an empty file with its name. */
-export function historyInput(entry: HistoryEntry): TaskInput {
-  if (entry.kind === 'question') return { kind: 'question', question: entry.title }
-  if (entry.kind === 'brief') return { kind: 'brief', brief: entry.title, instruction: entry.instruction }
-  return { kind: 'document', file: new File([], entry.title), instruction: entry.instruction }
+export function renameConversation(
+  chatId: string,
+  title: string,
+  conversations: Conversation[],
+): Conversation[] {
+  const clean = title.trim()
+  if (!clean) return conversations
+  const next = conversations.map((c) => (c.id === chatId ? { ...c, title: clean } : c))
+  return persist(next)
+}
+
+export function deleteConversation(chatId: string, conversations: Conversation[]): Conversation[] {
+  const next = conversations.filter((c) => c.id !== chatId)
+  return persist(next)
+}
+
+/** The input a stored turn was run with. A document comes back as an empty file with its name. */
+export function turnInput(turn: SavedTurn): TaskInput {
+  if (turn.kind === 'question') return { kind: 'question', question: turn.prompt }
+  if (turn.kind === 'brief') return { kind: 'brief', brief: turn.prompt, instruction: turn.instruction }
+  return { kind: 'document', file: new File([], turn.prompt), instruction: turn.instruction }
+}
+
+export function dateGroup(iso: string, now = new Date()): DateGroup {
+  const d = new Date(iso)
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const startOfItem = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const days = Math.floor((startOfToday - startOfItem) / 86_400_000)
+  if (days <= 0) return 'today'
+  if (days === 1) return 'yesterday'
+  if (days < 7) return 'week'
+  return 'older'
+}
+
+export function groupConversations(conversations: Conversation[]): { group: DateGroup; items: Conversation[] }[] {
+  const order: DateGroup[] = ['today', 'yesterday', 'week', 'older']
+  const buckets = new Map<DateGroup, Conversation[]>()
+  const now = new Date()
+  for (const conv of conversations) {
+    const g = dateGroup(conv.updatedAt, now)
+    const list = buckets.get(g)
+    if (list) list.push(conv)
+    else buckets.set(g, [conv])
+  }
+  return order.filter((g) => buckets.has(g)).map((g) => ({ group: g, items: buckets.get(g)! }))
 }

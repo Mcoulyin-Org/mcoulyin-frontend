@@ -3,6 +3,7 @@
 // Phones: a top bar (menu, theme, language), a floating bottom bar, and a slide-over drawer.
 
 import {
+  Check,
   FileCheck,
   History,
   MessageSquare,
@@ -14,12 +15,13 @@ import {
   SquarePen,
   Sun,
   TextAlignStart,
+  Trash2,
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PASSAGE_ID_RE } from '../api/types'
 import { COPY, type Lang, type Mode } from '../i18n'
-import type { HistoryEntry } from '../lib/history'
+import { groupConversations, type Conversation } from '../lib/history'
 import { useIsWide } from '../lib/media'
 import type { Theme } from '../lib/theme'
 import { Logo, Wordmark } from './ui'
@@ -121,66 +123,147 @@ function useDateFormat(lang: Lang) {
   })
 }
 
-/** The recent tasks, as the side bar and the drawer list them. */
+/** Recent conversations grouped by date, with inline rename and delete (Claude / ChatGPT style). */
 function RecentList({
   entries,
   lang,
-  activeResult,
+  activeChatId,
   onOpen,
+  onRename,
+  onDelete,
   roomy = false,
 }: {
-  entries: HistoryEntry[]
+  entries: Conversation[]
   lang: Lang
-  activeResult: unknown
-  onOpen: (entry: HistoryEntry) => void
+  activeChatId: string | null
+  onOpen: (conv: Conversation) => void
+  onRename: (chatId: string, title: string) => void
+  onDelete: (chatId: string) => void
   roomy?: boolean
 }) {
   const t = COPY[lang]
   const dateFormat = useDateFormat(lang)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draftTitle, setDraftTitle] = useState('')
+  const groups = groupConversations(entries)
+
+  const beginRename = (conv: Conversation) => {
+    setEditingId(conv.id)
+    setDraftTitle(conv.title)
+  }
+
+  const commitRename = () => {
+    if (editingId && draftTitle.trim()) onRename(editingId, draftTitle)
+    setEditingId(null)
+  }
+
   return (
-    <ul className="flex flex-col gap-0.5">
-      {entries.map((entry) => {
-        const Icon = MODE_ICONS[entry.kind]
-        const outcome = entry.result.trace.outcome
-        const active = entry.result === activeResult
-        return (
-          <li key={entry.id}>
-            <button
-              type="button"
-              onClick={() => onOpen(entry)}
-              aria-current={active ? 'page' : undefined}
-              className={`flex w-full items-center gap-2.5 rounded-[10px] px-2.5 text-start transition-colors duration-150 ${
-                roomy ? 'min-h-14 py-2' : 'min-h-11 py-1.5'
-              } ${
-                active
-                  ? 'bg-primary-tint text-fg'
-                  : 'text-fg hover:bg-bg-muted active:bg-bg-active'
-              }`}
-            >
-              <Icon
-                size={18}
-                strokeWidth={1.6}
-                className={`shrink-0 ${active ? 'text-primary' : 'text-fg-muted'}`}
-              />
-              <span className="min-w-0 flex-1">
-                <span dir="auto" className="block truncate text-[14px] font-medium ltr:text-left rtl:text-right">
-                  {entry.title}
-                </span>
-                <span className="block truncate text-[12px] leading-[17px] text-fg-muted">
-                  {t.historyKinds[entry.kind]} ·{' '}
-                  {outcome === 'answered'
-                    ? t.historyAnswered[entry.kind]
-                    : outcome === 'refused'
-                      ? t.refusedHeader
-                      : t.fallbackHeader}{' '}
-                  · {dateFormat.format(new Date(entry.createdAt))}
-                </span>
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+    <div className="flex flex-col gap-3">
+      {groups.map(({ group, items }) => (
+        <div key={group} className="flex flex-col gap-0.5">
+          <div className="px-2.5 pt-1 pb-0.5 text-[11.5px] font-semibold tracking-wide text-fg-muted">
+            {t.dateGroups[group]}
+          </div>
+          <ul className="flex flex-col gap-0.5">
+            {items.map((conv) => {
+              const Icon = MODE_ICONS[conv.kind]
+              const active = conv.id === activeChatId
+              const editing = editingId === conv.id
+              return (
+                <li key={conv.id} className="group/item relative">
+                  {editing ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        commitRename()
+                      }}
+                      className="flex items-center gap-1 rounded-[10px] border border-primary-border bg-bg-elevated px-2 py-1.5"
+                    >
+                      <input
+                        autoFocus
+                        value={draftTitle}
+                        onChange={(e) => setDraftTitle(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Escape' && setEditingId(null)}
+                        onBlur={commitRename}
+                        dir="auto"
+                        className="min-w-0 flex-1 bg-transparent text-[13.5px] text-fg outline-none"
+                      />
+                      <button
+                        type="submit"
+                        aria-label={t.save}
+                        onMouseDown={(e) => e.preventDefault()}
+                        className="flex size-6 shrink-0 items-center justify-center rounded-md text-primary hover:bg-bg-muted"
+                      >
+                        <Check size={14} strokeWidth={2} />
+                      </button>
+                    </form>
+                  ) : (
+                    <div
+                      className={`flex items-center rounded-[10px] transition-colors duration-150 ${
+                        active
+                          ? 'bg-primary-tint text-fg'
+                          : 'text-fg hover:bg-bg-muted active:bg-bg-active'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onOpen(conv)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex min-w-0 flex-1 items-center gap-2.5 ps-2.5 pe-1 text-start ${
+                          roomy ? 'min-h-13 py-2' : 'min-h-10 py-1.5'
+                        }`}
+                      >
+                        <Icon
+                          size={16}
+                          strokeWidth={1.6}
+                          className={`shrink-0 ${active ? 'text-primary' : 'text-fg-muted'}`}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span dir="auto" className="block truncate text-[13.5px] font-medium ltr:text-left rtl:text-right">
+                            {conv.title}
+                          </span>
+                          {roomy && (
+                            <span className="block truncate text-[12px] leading-[17px] text-fg-muted">
+                              {t.messageCount(conv.turns.length)} · {dateFormat.format(new Date(conv.updatedAt))}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      <div
+                        className={`flex shrink-0 items-center gap-0.5 pe-1.5 transition-opacity ${
+                          roomy
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover/item:opacity-100 focus-within:opacity-100'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => beginRename(conv)}
+                          aria-label={t.rename}
+                          title={t.rename}
+                          className="flex size-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-bg-active hover:text-fg"
+                        >
+                          <Pencil size={13} strokeWidth={1.7} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDelete(conv.id)}
+                          aria-label={t.deleteChat}
+                          title={t.deleteChat}
+                          className="flex size-7 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-bg-active hover:text-danger"
+                        >
+                          <Trash2 size={13} strokeWidth={1.7} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -192,10 +275,13 @@ export function Sidebar({
   mode,
   showHistory,
   history,
-  activeResult,
+  activeChatId,
   onChooseMode,
+  onNewTask,
   onOpenHistory,
   onOpenEntry,
+  onRenameEntry,
+  onDeleteEntry,
   onToggleLang,
   onToggleTheme,
 }: {
@@ -205,11 +291,14 @@ export function Sidebar({
   onToggleOpen: () => void
   mode: Mode
   showHistory: boolean
-  history: HistoryEntry[]
-  activeResult: unknown
+  history: Conversation[]
+  activeChatId: string | null
   onChooseMode: (mode: Mode) => void
+  onNewTask: () => void
   onOpenHistory: () => void
-  onOpenEntry: (entry: HistoryEntry) => void
+  onOpenEntry: (entry: Conversation) => void
+  onRenameEntry: (chatId: string, title: string) => void
+  onDeleteEntry: (chatId: string) => void
   onToggleLang: () => void
   onToggleTheme: () => void
 }) {
@@ -296,8 +385,23 @@ export function Sidebar({
             </button>
           </div>
 
-          {/* Primary mode navigation */}
-          <div className={`mt-4 flex flex-col gap-1 ${expanded ? 'px-3' : 'px-2.5'}`}>
+          {/* New chat + primary mode navigation */}
+          <div className={`mt-3 flex flex-col gap-1 ${expanded ? 'px-3' : 'px-2.5'}`}>
+            <button
+              type="button"
+              onClick={() => {
+                onNewTask()
+                closeOverlay()
+              }}
+              title={expanded ? undefined : t.newChat}
+              aria-label={t.newChat}
+              className={`mb-1 flex h-10 w-full shrink-0 items-center rounded-[10px] border border-border bg-bg-elevated text-[14px] font-medium text-fg shadow-xs transition-colors duration-150 hover:border-primary-border hover:bg-bg-muted active:scale-[0.98] ${
+                expanded ? 'justify-start gap-2.5 px-3' : 'justify-center px-0'
+              }`}
+            >
+              <SquarePen size={17} strokeWidth={1.7} className="shrink-0 text-primary" />
+              {expanded && <span className="truncate">{t.newChat}</span>}
+            </button>
             {MODES.map((key) => {
               const Icon = MODE_ICONS[key]
               const current = !showHistory && mode === key
@@ -341,11 +445,13 @@ export function Sidebar({
                 <RecentList
                   entries={history}
                   lang={lang}
-                  activeResult={activeResult}
+                  activeChatId={activeChatId}
                   onOpen={(entry) => {
                     onOpenEntry(entry)
                     closeOverlay()
                   }}
+                  onRename={onRenameEntry}
+                  onDelete={onDeleteEntry}
                 />
               </div>
             )}
@@ -461,9 +567,11 @@ export function HistoryDrawer({
   mode,
   showHistory,
   history,
-  activeResult,
+  activeChatId,
   onChooseMode,
   onOpenEntry,
+  onRenameEntry,
+  onDeleteEntry,
   onOpenHistory,
   onOpenPassage,
   onNewTask,
@@ -474,10 +582,12 @@ export function HistoryDrawer({
   theme: Theme
   mode: Mode
   showHistory: boolean
-  history: HistoryEntry[]
-  activeResult: unknown
+  history: Conversation[]
+  activeChatId: string | null
   onChooseMode: (mode: Mode) => void
-  onOpenEntry: (entry: HistoryEntry) => void
+  onOpenEntry: (entry: Conversation) => void
+  onRenameEntry: (chatId: string, title: string) => void
+  onDeleteEntry: (chatId: string) => void
   onOpenHistory: () => void
   onOpenPassage: (passageId: string) => void
   onNewTask: () => void
@@ -491,7 +601,12 @@ export function HistoryDrawer({
   const isId = PASSAGE_ID_RE.test(query.trim())
   const shown =
     needle && !isId
-      ? history.filter((e) => `${e.title} ${e.instruction ?? ''}`.toLowerCase().includes(needle))
+      ? history.filter((c) =>
+          [c.title, ...c.turns.flatMap((turn) => [turn.prompt, turn.instruction ?? ''])]
+            .join(' ')
+            .toLowerCase()
+            .includes(needle),
+        )
       : history
 
   const [leaving, setLeaving] = useState(false)
@@ -587,8 +702,10 @@ export function HistoryDrawer({
             <RecentList
               entries={shown}
               lang={lang}
-              activeResult={activeResult}
+              activeChatId={activeChatId}
               onOpen={(entry) => then(() => onOpenEntry(entry))()}
+              onRename={onRenameEntry}
+              onDelete={onDeleteEntry}
               roomy
             />
           )}

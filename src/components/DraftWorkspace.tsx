@@ -2,7 +2,7 @@
 // in an editor pane beside it with its properties, and "Brouillon / Obligations" tabs.
 
 import { Copy, FileText } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DraftResult, TaskInput, TaskResult, TraceStep } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { draftObligations, finalDetail, type Obligation } from '../lib/result'
@@ -13,6 +13,7 @@ import { TaskError } from './TaskError'
 import { FindingTag, Logo, PlaceholderToken, Spinner } from './ui'
 
 export interface DraftRun {
+  id: string
   input: TaskInput
   steps: TraceStep[]
   result: TaskResult | null
@@ -20,9 +21,9 @@ export interface DraftRun {
 }
 
 export function DraftWorkspace({
-  run,
+  runs,
   lang,
-  ctx,
+  getCtx,
   running,
   draft,
   setDraft,
@@ -31,27 +32,35 @@ export function DraftWorkspace({
   onRetry,
   onOpenPassage,
 }: {
-  run: DraftRun | null
+  runs: DraftRun[]
   lang: Lang
-  ctx: CiteContext | null
+  getCtx: (run: DraftRun) => CiteContext | null
   running: boolean
   draft: string
   setDraft: (text: string) => void
   onSubmit: (input: TaskInput) => void
   onStop: () => void
-  onRetry: () => void
+  onRetry: (run: DraftRun) => void
   onOpenPassage: (id: string) => void
 }) {
   const t = COPY[lang]
-  const result = run?.result ?? null
-  const answered = result?.trace.outcome === 'answered' ? result : null
+  const latestRun = runs.length ? runs[runs.length - 1] : null
+  const answeredRun = [...runs].reverse().find((r) => r.result?.trace.outcome === 'answered') ?? null
+  const result = latestRun?.result ?? null
+  const answered = answeredRun?.result ?? null
+  const answeredCtx = answeredRun ? getCtx(answeredRun) : null
+  const endRef = useRef<HTMLDivElement>(null)
   // Phones show one pane at a time (M-FR-Draft): the draft once it exists, unless the user picks.
   const [chosen, setChosen] = useState<{ result: TaskResult | null; pane: 'conversation' | 'draft' } | null>(null)
   const pane = chosen && chosen.result === result ? chosen.pane : answered ? 'draft' : 'conversation'
 
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [runs.length])
+
   return (
     <div className="flex min-w-0 flex-1 flex-col lg:flex-row">
-      {run && (
+      {runs.length > 0 && (
         <div role="tablist" className="mx-4 mt-3 grid shrink-0 grid-cols-2 rounded-[11px] border border-border bg-bg-segment p-[3px] lg:hidden">
           {(['conversation', 'draft'] as const).map((key) => (
             <button
@@ -80,8 +89,20 @@ export function DraftWorkspace({
           <h1 className="truncate text-[15px] leading-[22px] font-medium">{t.modeTitles.brief}</h1>
         </div>
         <div className="flex-1 overflow-y-auto px-4 pb-4 md:px-[22px]">
-          {run ? (
-            <Conversation run={run} lang={lang} ctx={ctx} running={running} onRetry={onRetry} />
+          {runs.length > 0 ? (
+            <div className="flex flex-col gap-6 pt-2">
+              {runs.map((run) => (
+                <Conversation
+                  key={run.id}
+                  run={run}
+                  lang={lang}
+                  ctx={getCtx(run)}
+                  running={!run.result && !run.error}
+                  onRetry={() => onRetry(run)}
+                />
+              ))}
+              <div ref={endRef} />
+            </div>
           ) : (
             <div className="flex flex-col gap-3.5 pt-6 md:pt-8">
               <h2 className="text-[22px] leading-[30px] font-medium tracking-[-0.01em] rtl:leading-[38px] rtl:tracking-normal">
@@ -122,8 +143,8 @@ export function DraftWorkspace({
       <main
         className={`bg-grid min-h-0 min-w-0 flex-1 flex-col ${pane === 'conversation' ? 'hidden lg:flex' : 'flex'}`}
       >
-        {answered && ctx ? (
-          <Editor result={answered} lang={lang} ctx={ctx} onOpenPassage={onOpenPassage} />
+        {answered && answeredCtx ? (
+          <Editor result={answered} lang={lang} ctx={answeredCtx} onOpenPassage={onOpenPassage} />
         ) : (
           <>
             <div className="hidden h-14 shrink-0 items-center border-b border-border bg-bg/85 px-6 text-[15px] font-medium text-fg-muted backdrop-blur-sm md:flex">
@@ -175,7 +196,7 @@ function Conversation({
   const resultDir = resultLang === 'ar' ? 'rtl' : 'ltr'
 
   return (
-    <div className="flex flex-col gap-[18px] pt-2">
+    <div className="flex flex-col gap-[18px]">
       <p dir="auto" className="max-w-[min(340px,88%)] self-end rounded-2xl border border-border bg-bg-elevated px-4 py-3 text-body whitespace-pre-wrap shadow-card">
         {brief}
       </p>
