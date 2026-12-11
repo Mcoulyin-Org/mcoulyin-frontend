@@ -1,4 +1,4 @@
-# MouhamIA — Design System "Atelier" (v1.1)
+# Qanun — Design System "Atelier" (v1.1)
 
 > Direction **C1 · Atelier — calm thread, quiet side panel**.
 > Source of truth for the front end (React + Tailwind + shadcn/Radix).
@@ -9,7 +9,7 @@
 
 ## 1. Product and principles
 
-MouhamIA (محامي + IA) is a French/Arabic workbench over the Algerian Journal Officiel (JO), from 2020-01-01 to 2026-11-30. It has three modes: **Question**, **Vérifier un document** and **Rédiger depuis un brief**. Promise: every claim is one interaction away from its text, article and gazette page. MouhamIA gives information. It does not replace a lawyer.
+Qanun (قانون, "law") is a French/Arabic workbench over the Algerian Journal Officiel (JO), from 2020-01-01 to 2026-11-30. It has three modes: **Question**, **Vérifier un document** and **Rédiger depuis un brief**. Promise: every claim is one interaction away from its text, article and gazette page. Qanun gives information. It does not replace a lawyer.
 
 | Principle | In practice |
 |---|---|
@@ -25,9 +25,9 @@ MouhamIA (محامي + IA) is a French/Arabic workbench over the Algerian Journa
 ## 2. Brand
 
 ### 2.1 Name
-- Latin: **MouhamIA**, one word. "Mouham" in ink and "IA" in Cedar green, in the same weight.
-- Arabic lockup: **محامي** + **IA** (Latin). *The final Arabic form is still to be confirmed by the team.*
-- In running text, write "MouhamIA" with no colour change.
+- Latin: **Qanun**, one word, in ink.
+- Arabic: **قانون**.
+- In running text, write "Qanun" with no colour change.
 
 ### 2.2 Mark
 - A 32 × 32 square with 8 px radius, filled with Ink `#1A1C1B`, holding the letter **م** in white (Noto Naskh Arabic 600, optically centred).
@@ -40,8 +40,8 @@ MouhamIA (محامي + IA) is a French/Arabic workbench over the Algerian Journa
 | Lockup | Use |
 |---|---|
 | Mark alone | App rail, favicon, avatar of the assistant in the thread (22 px) |
-| Mark + "MouhamIA" (gap 10 px, wordmark 20 px) | Login, landing, exports |
-| Mark + "محامي IA" | Arabic UI, same rules, mark sits at inline-start |
+| Mark + "Qanun" (gap 10 px, wordmark 20 px) | Login, landing, exports |
+| Mark + "قانون" | Arabic UI, same rules, mark sits at inline-start |
 
 ---
 
@@ -326,7 +326,7 @@ Plain, precise and modest. Say what the JO says and where. Say clearly what it d
 | Grounded status | Réponse fondée sur 2 articles · vérifiée | إجابة مُسندة إلى مادتين · تم التحقق |
 | Partial coverage | Le recueil ne traite pas [N] ; cette partie n'est pas couverte. | لا تتناول المجموعة [N]؛ هذا الجزء غير مشمول. |
 | Refused | Cette question sort du recueil (Journal officiel, 2020 → 30/11/2026). | هذا السؤال خارج نطاق المجموعة (الجريدة الرسمية، 2020 ← 30/11/2026). |
-| Disclaimer | MouhamIA informe, il ne remplace pas un avocat. | يقدّم MouhamIA معلومات ولا يُغني عن استشارة محامٍ. |
+| Disclaimer | Qanun informe, il ne remplace pas un avocat. | يقدّم Qanun معلومات ولا يُغني عن استشارة محامٍ. |
 | Open source | Ouvrir la page du JO | فتح صفحة الجريدة الرسمية |
 | Copy ID | Copier l'ID | نسخ المعرّف |
 | Non-compliant | Non conforme | غير مطابق |
