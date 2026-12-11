@@ -1,8 +1,8 @@
 // The side panel (Design.md §8.5): Progression, Source n, Propriétés.
 
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Download, ExternalLink, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { atPage, gazetteUrl, getPassage } from '../api/client'
+import { atPage, gazetteUrl, getPassage, hasLocalGazette } from '../api/client'
 import type { Passage, PassageView, TaskKind, TraceStep } from '../api/types'
 import { COPY, formatDate, type Lang } from '../i18n'
 import type { Source } from '../lib/citations'
@@ -113,6 +113,37 @@ function highlightLabel(part: Passage): ReactNode {
  */
 function GazettePage({ passage, lang, hidden }: { passage: Passage; lang: Lang; hidden: boolean }) {
   const t = COPY[lang]
+  const [local, setLocal] = useState<{ url: string; ok: boolean } | null>(null)
+  useEffect(() => {
+    let live = true
+    hasLocalGazette(passage.pdf_url).then((ok) => live && setLocal({ url: passage.pdf_url, ok }))
+    return () => {
+      live = false
+    }
+  }, [passage.pdf_url])
+  const known = local?.url === passage.pdf_url ? local.ok : null
+
+  if (known === null)
+    return hidden ? null : (
+      <div className="flex h-[min(520px,60vh)] items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated text-small text-fg-muted">
+        <Spinner /> {t.running}
+      </div>
+    )
+  if (!known)
+    return hidden ? null : (
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border-strong bg-bg-elevated px-4 py-8 text-center">
+        <p className="text-small text-fg-muted">{t.noPagePreview}</p>
+        <a
+          href={atPage(passage.source_url, passage.page_start)}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-9 items-center justify-center gap-2 rounded-[10px] bg-primary-bg px-4 text-[13.5px] font-medium text-on-primary transition-colors hover:bg-primary-bg-hover"
+        >
+          <Download size={14} strokeWidth={1.6} />
+          {t.downloadGazette}
+        </a>
+      </div>
+    )
   return (
     <iframe
       key={`${passage.pdf_file}#${passage.page_start}`}
