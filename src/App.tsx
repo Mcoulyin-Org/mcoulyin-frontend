@@ -403,7 +403,7 @@ export default function App() {
           onClose={closeDrawer}
         />
       )}
-      <Splash />
+      <Splash theme={theme} />
       {lookupOpen && (
         <LookupDialog lang={lang} onOpen={openPassage} onAsk={askAbout} onClose={() => setLookupOpen(false)} />
       )}
