@@ -39,12 +39,12 @@ export function HistoryPage({
   })
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col">
-      <header className="flex h-14 shrink-0 items-center border-b border-border px-6">
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <header className="flex h-14 shrink-0 items-center border-b border-border px-4 sm:px-6">
         <span className="text-[15px] leading-[22px] font-medium">{t.history}</span>
       </header>
-      <div className="flex-1 overflow-y-auto px-8 pt-6 pb-5">
-        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 pt-6">
+      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-5 sm:px-8 sm:pt-6">
+        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 pt-2 sm:pt-6">
           <h1 className="text-[24px] leading-8 font-medium rtl:leading-10">{t.history}</h1>
           <form
             onSubmit={(event) => {
@@ -71,7 +71,11 @@ export function HistoryPage({
               </button>
             )}
           </form>
-          <div role="tablist" aria-label={t.historyFilter} className="flex w-max gap-0.5 rounded-md bg-bg-muted p-0.5">
+          <div
+            role="tablist"
+            aria-label={t.historyFilter}
+            className="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-md bg-bg-muted p-0.5"
+          >
             {(['all', 'question', 'document', 'brief'] as const).map((key) => (
               <button
                 key={key}
@@ -131,7 +135,7 @@ export function HistoryPage({
                               : t.fallbackHeader}
                         </span>
                       </span>
-                      <span className="shrink-0 text-caption text-fg-muted">
+                      <span className="hidden shrink-0 text-caption text-fg-muted sm:block">
                         {dateFormat.format(new Date(entry.createdAt))}
                       </span>
                     </button>

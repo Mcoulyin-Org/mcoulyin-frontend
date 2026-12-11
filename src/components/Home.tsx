@@ -54,8 +54,8 @@ export function Home({
   }
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto bg-bg px-8">
-      <div className="flex w-full max-w-[720px] flex-col gap-7 pt-[150px]">
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto bg-bg px-4 sm:px-8">
+      <div className="flex w-full max-w-[720px] flex-col gap-6 pt-10 sm:gap-7 sm:pt-[150px]">
         <div className="flex flex-col gap-2 text-center">
           <h1 className="text-display tracking-[-0.02em] rtl:tracking-normal">{t.hello(hour)}</h1>
           <p className="text-[17px] text-fg-muted rtl:leading-8">{t.homeIntro}</p>
@@ -99,7 +99,7 @@ export function Home({
               {fileError}
             </p>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
@@ -159,7 +159,7 @@ export function Home({
           </div>
         </form>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <Card
             icon={<MessageSquare size={18} strokeWidth={1.6} />}
             title={t.homeCards.ask.title}

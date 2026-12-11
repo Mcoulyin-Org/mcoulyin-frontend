@@ -48,13 +48,13 @@ export function DraftWorkspace({
   const answered = result?.trace.outcome === 'answered' ? result : null
 
   return (
-    <div className="flex min-w-0 flex-1">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col max-lg:overflow-y-auto lg:flex-row">
       {/* Conversation */}
       <section
         aria-label={t.modeTitles.brief}
-        className="flex w-[460px] min-w-[360px] shrink flex-col border-e border-border bg-bg"
+        className="flex w-full shrink-0 flex-col border-b border-border bg-bg lg:w-[460px] lg:min-w-[360px] lg:shrink lg:border-b-0 lg:border-e"
       >
-        <div className="flex h-14 shrink-0 items-center gap-3 px-[22px]">
+        <div className="flex h-14 shrink-0 items-center gap-3 px-4 sm:px-[22px]">
           <h1 className="truncate text-[15px] leading-[22px] font-medium">{t.modeTitles.brief}</h1>
           {USE_MOCK && (
             <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
@@ -62,7 +62,7 @@ export function DraftWorkspace({
             </span>
           )}
         </div>
-        <div className="flex-1 overflow-y-auto px-[22px] pb-4">
+        <div className="flex-1 overflow-y-auto px-4 pb-4 sm:px-[22px] max-lg:flex-none">
           {run ? (
             <Conversation run={run} lang={lang} ctx={ctx} running={running} onRetry={onRetry} />
           ) : (
@@ -86,7 +86,7 @@ export function DraftWorkspace({
             </div>
           )}
         </div>
-        <div className="px-[22px] pt-3.5 pb-5">
+        <div className="px-4 pt-3.5 pb-5 sm:px-[22px]">
           <Composer
             mode="brief"
             lang={lang}
@@ -102,15 +102,15 @@ export function DraftWorkspace({
       </section>
 
       {/* Editor */}
-      <main className="flex min-w-0 flex-1 flex-col bg-bg-subtle">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-bg-subtle max-lg:min-h-[70vh] max-lg:flex-none">
         {answered && ctx ? (
           <Editor result={answered} lang={lang} ctx={ctx} onOpenPassage={onOpenPassage} />
         ) : (
           <>
-            <div className="flex h-14 shrink-0 items-center border-b border-border bg-bg px-7 text-[15px] font-medium text-fg-muted">
+            <div className="flex h-14 shrink-0 items-center border-b border-border bg-bg px-4 text-[15px] font-medium text-fg-muted sm:px-7">
               {t.draftPane}
             </div>
-            <div className="m-7 mt-6 flex flex-1 flex-col items-center justify-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-border-strong p-6 text-center">
+            <div className="m-4 mt-4 flex flex-1 flex-col items-center justify-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-border-strong p-6 text-center sm:m-7 sm:mt-6">
               {running ? <Spinner size={20} /> : <FileText size={28} strokeWidth={1.6} className="text-fg-muted" />}
               <span className="text-[15px] font-medium">{running ? t.drafting : t.draftEmptyTitle}</span>
               {!running && (
@@ -235,7 +235,7 @@ function Editor({
 
   return (
     <>
-      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-bg px-7">
+      <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border bg-bg px-4 sm:px-7">
         <h2 className="min-w-0 truncate text-[15px] font-medium">
           {draft?.doc_type ? (
             lang === language ? (
@@ -264,7 +264,7 @@ function Editor({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <dl className="flex flex-col gap-0.5 px-7 pt-4 pb-2">
+        <dl className="flex flex-col gap-0.5 px-4 pt-4 pb-2 sm:px-7">
           {draft?.doc_type && (
             <PropertyRow label={t.propType}>
               <Tag>
@@ -296,7 +296,7 @@ function Editor({
           )}
         </dl>
 
-        <div className="mx-7 mt-2 mb-6 flex flex-col rounded-lg border border-border bg-bg">
+        <div className="mx-4 mt-2 mb-6 flex flex-col rounded-lg border border-border bg-bg sm:mx-7">
           <div className="flex h-[46px] shrink-0 items-center border-b border-bg-active px-3.5">
             <div role="tablist" className="ms-auto flex gap-0.5">
               {(['draft', 'obligations'] as const).map((key) => (
@@ -320,7 +320,7 @@ function Editor({
               role="tabpanel"
               lang={language}
               dir={language === 'ar' ? 'rtl' : 'ltr'}
-              className="law-body max-w-[720px] px-10 py-[26px]"
+              className="law-body max-w-[720px] px-5 py-[26px] sm:px-10"
             >
               <CitedMarkdown text={document} ctx={ctx} />
             </article>
@@ -387,7 +387,7 @@ function ObligationRow({
       <FindingTag status={obligation.status} label={t.findings[obligation.status]} />
     )
   return (
-    <div className="grid grid-cols-[128px_1fr] gap-x-4 border-t border-bg-active py-3.5 first:border-t-0">
+    <div className="grid grid-cols-1 gap-1.5 border-t border-bg-active py-3.5 first:border-t-0 sm:grid-cols-[128px_1fr] sm:gap-x-4">
       <div className="pt-0.5">{tag}</div>
       <div className="min-w-0">
         <p className="text-body" lang={resultLang} dir={resultLang === 'ar' ? 'rtl' : 'ltr'}>
