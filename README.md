@@ -13,15 +13,9 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-It starts in **mock mode**: answers come from `src/api/mock.ts`, streamed step by step like the
-real API, so no back-end is needed. The mock uses the back-end's fictional test gazette
-(Loi n° 25-9001, Décret exécutif n° 25-9002), not real law. In mock mode a question containing
-"1990" shows a refusal, and a question in Arabic script gets the Arabic answer.
+Configure `.env.local` to connect to the back-end (on port 8000 by default):
 
-To use the real back-end (`make dev` in qanun-backend, on port 8000), create `.env.local`:
-
-```bash
-VITE_API_MOCK=0
+```
 VITE_API_KEY=<the back-end's API_KEY>
 ```
 
@@ -50,7 +44,7 @@ builds, `npm run lint` runs oxlint.
 |---|---|
 | `src/App.tsx` | Shell: rail, header, thread, composer, side panel |
 | `src/components/` | Composer, results (answer, findings, draft), side panel, small pieces |
-| `src/api/` | Client, mock, types |
+| `src/api/` | Client, errors, types |
 | `src/i18n.ts` | French and Arabic copy (Arabic is a first draft, to review) |
 | `src/config.ts` | Every setting, from `VITE_*` env vars |
 

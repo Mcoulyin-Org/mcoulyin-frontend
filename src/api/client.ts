@@ -1,8 +1,7 @@
-// The two calls the UI makes. Mock mode answers from mock.ts with the same shapes and timing.
+// The API calls the UI makes against the Qanun back-end.
 
-import { API_BASE, API_KEY, USE_MOCK } from '../config'
+import { API_BASE, API_KEY } from '../config'
 import { ApiError } from './errors'
-import { mockPassage, mockRunTask } from './mock'
 import type { PassageView, TaskInput, TaskResult, TraceStep } from './types'
 
 export { ApiError }
@@ -13,7 +12,6 @@ export async function runTask(
   onStep: (step: TraceStep) => void,
   signal?: AbortSignal,
 ): Promise<TaskResult> {
-  if (USE_MOCK) return mockRunTask(input, onStep, signal)
   const headers: Record<string, string> = { Accept: 'text/event-stream' }
   if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`
   let response: Response
@@ -43,7 +41,6 @@ export async function runTask(
 
 /** A passage, its whole article and its twin in the other edition. */
 export async function getPassage(id: string, signal?: AbortSignal): Promise<PassageView> {
-  if (USE_MOCK) return mockPassage(id)
   const response = await fetch(`${API_BASE}/api/v1/passages/${encodeURIComponent(id)}`, { signal })
   if (!response.ok) throw await apiError(response)
   return response.json()

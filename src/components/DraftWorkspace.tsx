@@ -4,7 +4,6 @@
 import { Copy, FileText } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { DraftResult, TaskInput, TaskResult, TraceStep } from '../api/types'
-import { USE_MOCK } from '../config'
 import { COPY, type Lang } from '../i18n'
 import { draftObligations, finalDetail, type Obligation } from '../lib/result'
 import { CitedMarkdown, CitedText, type CiteContext } from './CitedText'
@@ -79,11 +78,6 @@ export function DraftWorkspace({
       >
         <div className="hidden h-14 shrink-0 items-center gap-3 border-b border-border/70 px-[22px] md:flex">
           <h1 className="truncate text-[15px] leading-[22px] font-medium">{t.modeTitles.brief}</h1>
-          {USE_MOCK && (
-            <span className="rounded-sm border border-border bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
-              mock
-            </span>
-          )}
         </div>
         <div className="flex-1 overflow-y-auto px-4 pb-4 md:px-[22px]">
           {run ? (

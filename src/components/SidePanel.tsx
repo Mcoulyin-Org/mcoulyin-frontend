@@ -4,7 +4,6 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, X } 
 import { useEffect, useState, type ReactNode } from 'react'
 import { atPage, gazetteUrl, getPassage } from '../api/client'
 import type { Passage, PassageView, TaskKind, TraceStep } from '../api/types'
-import { USE_MOCK } from '../config'
 import { COPY, formatDate, type Lang } from '../i18n'
 import type { Source } from '../lib/citations'
 import { describeError } from '../lib/errors'
@@ -114,19 +113,6 @@ function highlightLabel(part: Passage): ReactNode {
  */
 function GazettePage({ passage, lang, hidden }: { passage: Passage; lang: Lang; hidden: boolean }) {
   const t = COPY[lang]
-  if (USE_MOCK)
-    return (
-      <div
-        hidden={hidden}
-        className="flex h-[min(420px,52vh)] items-center justify-center rounded-xl border border-dashed border-border-strong bg-bg-elevated px-6 text-center text-small text-fg-muted"
-      >
-        <span>
-          <bdi dir="ltr">{passage.pdf_file}</bdi> · {t.pageShort} {passage.page_start}
-          <br />
-          <bdi dir="ltr">(mock)</bdi>
-        </span>
-      </div>
-    )
   return (
     <iframe
       key={`${passage.pdf_file}#${passage.page_start}`}
@@ -313,10 +299,7 @@ export function SourceSection({
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <a
-                    href={atPage(
-                      USE_MOCK ? view.passage.source_url : gazetteUrl(view.passage.pdf_url),
-                      view.passage.page_start,
-                    )}
+                    href={atPage(gazetteUrl(view.passage.pdf_url), view.passage.page_start)}
                     target="_blank"
                     rel="noreferrer"
                     className="flex h-9 flex-1 items-center justify-center gap-2 rounded-[10px] border border-border-strong bg-bg-elevated px-3 text-[13.5px] font-medium transition-colors hover:border-primary-border hover:bg-bg-muted"

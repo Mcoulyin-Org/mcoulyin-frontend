@@ -17,7 +17,7 @@ import { LookupDialog } from './components/LookupDialog'
 import { Splash } from './components/Splash'
 import { HistoryDrawer, MobileHeader, MobileNav, Sidebar } from './components/Chrome'
 import { FindingTag, Logo, Spinner } from './components/ui'
-import { APP_NAME, USE_MOCK } from './config'
+import { APP_NAME } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
 import { formatRefs, segment, sourceList, type Source } from './lib/citations'
 import { finalDetail, orderFindings } from './lib/result'
@@ -70,7 +70,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
-    document.title = APP_NAME
+    document.title = `${APP_NAME} — ${lang === 'ar' ? 'المساعد القانوني الجزائري' : 'Assistant juridique algérien'}`
   }, [lang])
 
   // Cmd/Ctrl+K opens the passage lookup from anywhere (S-FR-Lookup).
@@ -269,11 +269,6 @@ export default function App() {
                 <h1 className="truncate text-[15px] leading-[22px] font-medium">
                   {checkStart ? t.newCheck : t.modeTitles[mode]}
                 </h1>
-                {USE_MOCK && (
-                  <span className="rounded-sm border border-border bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
-                    mock
-                  </span>
-                )}
                 <div className="flex-1" />
                 <button
                   type="button"
