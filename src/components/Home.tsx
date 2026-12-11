@@ -41,10 +41,8 @@ export function Home({
     <main className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto bg-bg px-8">
       <div className="flex w-full max-w-[720px] flex-col gap-7 pt-[150px]">
         <div className="flex flex-col gap-2 text-center">
-          <h1 className="text-[34px] leading-[1.2] font-medium tracking-[-0.02em] rtl:leading-[1.5] rtl:tracking-normal">
-            {t.hello(hour)}
-          </h1>
-          <p className="text-[17px] text-fg-muted">{t.homeIntro}</p>
+          <h1 className="text-display tracking-[-0.02em] rtl:tracking-normal">{t.hello(hour)}</h1>
+          <p className="text-[17px] text-fg-muted rtl:leading-8">{t.homeIntro}</p>
         </div>
 
         <form
@@ -60,7 +58,7 @@ export function Home({
             autoFocus
             placeholder={t.placeholder.question}
             aria-label={t.placeholder.question}
-            className="resize-none bg-transparent p-1 text-[16px] leading-6 outline-none placeholder:text-fg-muted"
+            className="resize-none bg-transparent p-1 text-[16px] leading-6 outline-none placeholder:text-fg-muted rtl:leading-7"
           />
           <div className="flex items-center gap-2">
             <button
@@ -155,8 +153,8 @@ function Card({ icon, title, hint, onClick }: { icon: ReactNode; title: string; 
     >
       <span className="flex size-9 items-center justify-center rounded-[9px] bg-bg-muted text-primary">{icon}</span>
       <span className="min-w-0">
-        <span className="block text-[14.5px] font-medium">{title}</span>
-        <span className="block truncate text-[13px] text-fg-muted">{hint}</span>
+        <span className="block text-[14.5px] font-medium rtl:text-[15.5px] rtl:leading-7">{title}</span>
+        <span className="block truncate text-[13px] text-fg-muted rtl:text-[13.5px] rtl:leading-6">{hint}</span>
       </span>
       <span aria-hidden className="text-fg-muted rtl:-scale-x-100">
         ›

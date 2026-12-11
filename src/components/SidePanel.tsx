@@ -127,7 +127,7 @@ function GazettePage({ passage, lang, hidden }: { passage: Passage; lang: Lang; 
     <iframe
       key={`${passage.pdf_file}#${passage.page_start}`}
       hidden={hidden}
-      title={`${t.pageTab} ${passage.pdf_file}, p. ${passage.page_start}`}
+      title={`${t.pageTab} ${passage.pdf_file}, ${t.pageShort} ${passage.page_start}`}
       src={atPage(gazetteUrl(passage.pdf_url), passage.page_start)}
       className="h-[520px] w-full rounded-md border border-border bg-bg"
     />
@@ -287,7 +287,7 @@ export function SourceSection({
             {tab === 'passage' && (
               <>
                 <p
-                  className="text-[13px] leading-5 font-semibold"
+                  className="law-title"
                   lang={view.passage.language}
                   dir={view.passage.language === 'ar' ? 'rtl' : 'ltr'}
                 >
@@ -348,8 +348,12 @@ export function SourceSection({
               </bdi>
             </PropertyRow>
             <PropertyRow label={t.passage}>
-              <span className="flex items-center gap-1">
-                <bdi dir="ltr" className="font-mono text-[11.5px] whitespace-nowrap">
+              <span className="flex min-w-0 items-center gap-1">
+                <bdi
+                  dir="ltr"
+                  title={view.passage.passage_id}
+                  className="min-w-0 truncate font-mono text-[11.5px]"
+                >
                   {view.passage.passage_id}
                 </bdi>
                 <button

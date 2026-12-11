@@ -52,13 +52,22 @@ function FindingRow({
         <FindingTag status={finding.status} label={t.findings[finding.status]} />
       </div>
       <div className="min-w-0" lang={resultLang} dir={dir}>
-        <p className="text-[15px] leading-[22px] font-medium">
+        <p
+          className={`font-medium ${resultLang === 'ar' ? 'text-[16px] leading-[28px]' : 'text-[15px] leading-[22px]'}`}
+        >
           {finding.status === 'satisfied' ? finding.rule : finding.issue} <CitedText text={`(${refs})`} ctx={ctx} />
         </p>
         {finding.clause && (
           <p className="mt-1 text-caption text-fg-muted">
             <bdi>{finding.clause.id}</bdi> · {plainText(finding.clause.title)}
-            {finding.clause.page ? ` · ${t.pageShort} ${finding.clause.page}` : ''}
+            {finding.clause.page ? (
+              <>
+                {' · '}
+                <bdi lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+                  {t.pageShort} {finding.clause.page}
+                </bdi>
+              </>
+            ) : null}
           </p>
         )}
         {finding.quote && (
@@ -69,7 +78,10 @@ function FindingRow({
         {finding.status !== 'satisfied' && (
           <>
             <p className="mt-2 text-small text-fg-muted">
-              {lang === 'ar' ? `${t.rule}:` : `${t.rule} :`} {finding.rule}
+              <bdi lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+                {lang === 'ar' ? `${t.rule}:` : `${t.rule} :`}
+              </bdi>{' '}
+              {finding.rule}
             </p>
             {finding.fix && (
               <div className="mt-2 rounded-lg border border-border bg-bg-subtle px-3 py-2">

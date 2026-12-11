@@ -45,7 +45,7 @@ export function HistoryPage({
       </header>
       <div className="flex-1 overflow-y-auto px-8 pt-6 pb-5">
         <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4 pt-6">
-          <h1 className="text-[24px] leading-8 font-medium">{t.history}</h1>
+          <h1 className="text-[24px] leading-8 font-medium rtl:leading-10">{t.history}</h1>
           <form
             onSubmit={(event) => {
               event.preventDefault()
@@ -61,8 +61,9 @@ export function HistoryPage({
               id="history-search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              dir={isId ? 'ltr' : query ? 'auto' : undefined}
               placeholder={t.historySearch}
-              className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-fg-muted"
+              className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-fg-muted rtl:leading-6"
             />
             {isId && (
               <button type="submit" className="shrink-0 text-small font-medium text-primary">
@@ -92,8 +93,8 @@ export function HistoryPage({
               <span className="flex size-12 items-center justify-center rounded-xl bg-bg-muted text-fg-icon">
                 <History size={22} strokeWidth={1.6} />
               </span>
-              <span className="text-[16px] font-medium">{t.historyEmptyTitle}</span>
-              <span className="text-[13.5px] text-fg-muted">{t.historyEmptyBody}</span>
+              <span className="text-[16px] font-medium rtl:leading-7">{t.historyEmptyTitle}</span>
+              <span className="text-small text-fg-muted">{t.historyEmptyBody}</span>
               <button
                 type="button"
                 onClick={onNewTask}

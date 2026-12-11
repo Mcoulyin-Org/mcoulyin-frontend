@@ -32,10 +32,10 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
   return (
     <form onSubmit={submit} className="flex flex-col gap-5 pt-14">
       <div className="flex flex-col gap-1.5">
-        <h2 className="text-[24px] leading-[32px] font-medium tracking-[-0.01em] rtl:tracking-normal">
+        <h2 className="text-[24px] leading-[32px] font-medium tracking-[-0.01em] rtl:leading-[40px] rtl:tracking-normal">
           {t.modeTitles.document}
         </h2>
-        <p className="text-[15px] leading-6 text-fg-muted">{t.checkIntro}</p>
+        <p className="text-[15px] leading-6 text-fg-muted rtl:text-[15.5px] rtl:leading-7">{t.checkIntro}</p>
       </div>
 
       {file ? (
@@ -112,7 +112,7 @@ export function CheckStart({ lang, onSubmit }: { lang: Lang; onSubmit: (input: T
           onChange={(e) => setInstruction(e.target.value)}
           dir={instruction ? 'auto' : undefined}
           placeholder={t.whatToCheckExample}
-          className="resize-none rounded-md border border-border px-3 py-2.5 text-[14.5px] leading-[22px] outline-none placeholder:text-fg-muted focus:border-border-strong"
+          className="resize-none rounded-md border border-border px-3 py-2.5 text-body outline-none placeholder:text-fg-muted focus:border-border-strong"
         />
       </div>
 
