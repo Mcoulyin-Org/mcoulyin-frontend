@@ -14,6 +14,7 @@ import {
 import type { CiteContext } from './components/CitedText'
 import { AnswerBody, DraftBody, FindingsBody } from './components/Results'
 import { ProgressSteps, Section, SidePanel, SourceSection } from './components/SidePanel'
+import { CheckStart } from './components/CheckStart'
 import { Composer } from './components/Composer'
 import { FindingTag, Logo, Spinner, Wordmark } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
@@ -61,6 +62,9 @@ export default function App() {
   }, [lang])
 
   const running = !!run && !run.result && !run.error
+  // Empty states (C1-Home, S-FR-CheckEmpty) have no side panel: it opens with a task or a lookup.
+  const hasPanel = !!run || !!openId
+  const checkStart = mode === 'document' && !run
 
   const start = async (input: TaskInput) => {
     controller.current?.abort()
@@ -186,7 +190,9 @@ export default function App() {
       {/* Main */}
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-5">
-          <h1 className="truncate text-[15px] leading-[22px] font-medium">{t.modeTitles[mode]}</h1>
+          <h1 className="truncate text-[15px] leading-[22px] font-medium">
+            {checkStart ? t.newCheck : t.modeTitles[mode]}
+          </h1>
           {USE_MOCK && (
             <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
               mock
@@ -207,20 +213,24 @@ export default function App() {
               }`}
             />
           </form>
-          <button
-            type="button"
-            onClick={() => setPanelOpen(!panelOpen)}
-            aria-label={panelOpen ? t.closePanel : t.openPanel}
-            aria-pressed={panelOpen}
-            className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
-          >
-            <PanelRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" />
-          </button>
+          {hasPanel && (
+            <button
+              type="button"
+              onClick={() => setPanelOpen(!panelOpen)}
+              aria-label={panelOpen ? t.closePanel : t.openPanel}
+              aria-pressed={panelOpen}
+              className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+            >
+              <PanelRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" />
+            </button>
+          )}
         </header>
 
         <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[700px] px-6 py-8">
-            {!run ? (
+          <div className={`mx-auto w-full px-6 py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}>
+            {checkStart ? (
+              <CheckStart lang={lang} onSubmit={start} />
+            ) : !run ? (
               <div className="pt-[10vh]">
                 <div className="mb-6">
                   <Wordmark />
@@ -248,22 +258,24 @@ export default function App() {
         </div>
 
         <div className="mx-auto w-full max-w-[760px] px-6 pb-5">
-          <Composer
-            mode={mode}
-            lang={lang}
-            running={running}
-            onSubmit={start}
-            onStop={stop}
-            draft={draft}
-            setDraft={setDraft}
-          />
+          {!checkStart && (
+            <Composer
+              mode={mode}
+              lang={lang}
+              running={running}
+              onSubmit={start}
+              onStop={stop}
+              draft={draft}
+              setDraft={setDraft}
+            />
+          )}
           <p className="mt-2 text-center text-caption text-fg-muted">
             {t.collection} {t.disclaimer}
           </p>
         </div>
       </main>
 
-      {panelOpen && (
+      {panelOpen && hasPanel && (
         <SidePanel>
           <Section
             title={t.progress}

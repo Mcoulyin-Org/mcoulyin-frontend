@@ -88,6 +88,17 @@ const fr = {
     answer: 'Réponse',
     error: 'Erreur',
   } as Record<string, string>,
+  newCheck: 'Nouvelle vérification',
+  checkIntro: `${APP_NAME} lit chaque clause, cherche les règles applicables au Journal officiel et signale ce qui manque ou n’est pas conforme, avec l’article et une correction.`,
+  or: 'ou',
+  browseFiles: 'parcourir vos fichiers',
+  maxSize: '20 Mo max',
+  fileSize: (kb: number) => `${kb} Ko`,
+  removeFile: 'Retirer le fichier',
+  whatToCheck: 'Que faut-il vérifier ?',
+  whatToCheckExample: 'Ex. : Vérifie la conformité de ce contrat au droit du travail.',
+  startCheck: 'Lancer la vérification',
+  fictionalOnly: 'Utilisez des documents fictifs ou anonymisés. Aucune donnée personnelle réelle.',
 }
 
 type Copy = typeof fr
@@ -161,6 +172,17 @@ const ar: Copy = {
     answer: 'الإجابة',
     error: 'خطأ',
   },
+  newCheck: 'تحقق جديد',
+  checkIntro: `يقرأ ${APP_NAME} كل بند، ويبحث عن القواعد المطبّقة في الجريدة الرسمية، وينبّه إلى ما هو ناقص أو غير مطابق، مع المادة وتصحيح مقترح.`,
+  or: 'أو',
+  browseFiles: 'تصفّح ملفاتك',
+  maxSize: '20 ميغابايت كحد أقصى',
+  fileSize: (kb: number) => `${kb} ك.ب`,
+  removeFile: 'إزالة الملف',
+  whatToCheck: 'ما الذي يجب التحقق منه؟',
+  whatToCheckExample: 'مثال: تحقق من مطابقة هذا العقد لقانون العمل.',
+  startCheck: 'بدء التحقق',
+  fictionalOnly: 'استعمل وثائق وهمية أو مجهولة الهوية. لا بيانات شخصية حقيقية.',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }
