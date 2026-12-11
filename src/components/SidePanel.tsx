@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { gazetteUrl, getPassage } from '../api/client'
+import { atPage, gazetteUrl, getPassage } from '../api/client'
 import type { Passage, PassageView, TraceStep } from '../api/types'
 import { USE_MOCK } from '../config'
 import { COPY, formatDate, type Lang } from '../i18n'
@@ -100,11 +100,18 @@ function highlightLabel(part: Passage): ReactNode {
   )
 }
 
-function GazettePage({ passage, lang }: { passage: Passage; lang: Lang }) {
+/**
+ * The JO page. Mounted as soon as a passage loads, hidden behind the Passage tab, so the page is
+ * ready when the tab opens. Keyed by file and page: PDF viewers ignore a change of #page alone.
+ */
+function GazettePage({ passage, lang, hidden }: { passage: Passage; lang: Lang; hidden: boolean }) {
   const t = COPY[lang]
   if (USE_MOCK)
     return (
-      <div className="flex h-[420px] items-center justify-center rounded-md border border-dashed border-border-strong bg-bg px-6 text-center text-small text-fg-muted">
+      <div
+        hidden={hidden}
+        className="flex h-[420px] items-center justify-center rounded-md border border-dashed border-border-strong bg-bg px-6 text-center text-small text-fg-muted"
+      >
         {passage.pdf_file} · p. {passage.page_start}
         <br />
         (mock)
@@ -112,10 +119,32 @@ function GazettePage({ passage, lang }: { passage: Passage; lang: Lang }) {
     )
   return (
     <iframe
-      title={`${t.pageTab} ${passage.pdf_file}`}
-      src={gazetteUrl(passage.pdf_url)}
+      key={`${passage.pdf_file}#${passage.page_start}`}
+      hidden={hidden}
+      title={`${t.pageTab} ${passage.pdf_file}, p. ${passage.page_start}`}
+      src={atPage(gazetteUrl(passage.pdf_url), passage.page_start)}
       className="h-[520px] w-full rounded-md border border-border bg-bg"
     />
+  )
+}
+
+/** The small page outline from C1-Ask; opens the Page du JO tab. */
+function PageThumb({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="flex h-[84px] w-16 shrink-0 flex-col gap-1 rounded-[4px] border border-border bg-bg p-[7px] hover:border-primary-border"
+    >
+      <i className="block h-[3px] w-full bg-[#DEDDD7]" />
+      <i className="block h-[3px] w-4/5 bg-[#DEDDD7]" />
+      <i className="block h-2.5 w-full bg-primary-border" />
+      <i className="block h-[3px] w-full bg-[#DEDDD7]" />
+      <i className="block h-[3px] w-[70%] bg-[#DEDDD7]" />
+      <i className="block h-[3px] w-full bg-[#DEDDD7]" />
+    </button>
   )
 }
 
@@ -238,37 +267,48 @@ export function SourceSection({
                 </button>
               ))}
             </div>
-            {tab === 'passage' ? (
+            {tab === 'passage' && (
               <>
                 <p className="text-[13px] leading-5 font-semibold" lang={view.passage.language}>
                   {view.passage.text_title}
                 </p>
                 <PassageQuote view={view} activeId={passageId} />
               </>
-            ) : (
-              <GazettePage passage={view.passage} lang={lang} />
             )}
-            <p className="text-caption text-fg-muted">
-              {t.joIssue(view.passage.issue_number, formatDate(view.passage.issue_date, lang), view.passage.page_start)}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={USE_MOCK ? view.passage.source_url : gazetteUrl(view.passage.pdf_url)}
-                target="_blank"
-                rel="noreferrer"
-                className="flex h-9 items-center gap-2 rounded-md border border-border-strong bg-bg px-3 text-small hover:bg-bg-subtle"
-              >
-                {t.openGazette}
-                <ExternalLink size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
-              </a>
-              <a
-                href={view.passage.source_url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex h-9 items-center px-1 text-small text-primary underline-offset-2 hover:underline"
-              >
-                {t.officialSite}
-              </a>
+            <GazettePage passage={view.passage} lang={lang} hidden={tab !== 'page'} />
+            <div className="flex items-center gap-3">
+              {tab === 'passage' && <PageThumb onClick={() => setTab('page')} label={t.pageTab} />}
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <p className="text-[13px] text-fg-muted">
+                  {t.joIssue(
+                    view.passage.issue_number,
+                    formatDate(view.passage.issue_date, lang),
+                    view.passage.page_start,
+                  )}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={atPage(
+                      USE_MOCK ? view.passage.source_url : gazetteUrl(view.passage.pdf_url),
+                      view.passage.page_start,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex h-9 flex-1 items-center justify-center gap-2 rounded-md border border-border-strong bg-bg px-3 text-[13.5px] font-medium hover:bg-bg-subtle"
+                  >
+                    {t.openGazette}
+                    <ExternalLink size={14} strokeWidth={1.6} className="rtl:-scale-x-100" />
+                  </a>
+                  <a
+                    href={atPage(view.passage.source_url, view.passage.page_start)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex h-9 items-center px-1 text-small text-primary underline-offset-2 hover:underline"
+                  >
+                    {t.officialSite}
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         )}

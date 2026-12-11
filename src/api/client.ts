@@ -54,6 +54,12 @@ export function gazetteUrl(pdfUrl: string): string {
   return `${API_BASE}${pdfUrl}`
 }
 
+/** A gazette URL opened at the passage's first page, whatever page the URL carried (FR-9). */
+export function atPage(url: string, page: number): string {
+  const hash = url.indexOf('#')
+  return `${hash < 0 ? url : url.slice(0, hash)}#page=${page}`
+}
+
 async function apiError(response: Response): Promise<ApiError> {
   let message = response.statusText
   try {
