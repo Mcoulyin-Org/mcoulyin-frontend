@@ -4,9 +4,7 @@ import { ArrowUp, FileText, Square, Upload, X } from 'lucide-react'
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { TaskInput } from '../api/types'
 import { COPY, type Lang, type Mode } from '../i18n'
-
-const MAX_BYTES = 20 * 1024 * 1024
-const ACCEPT = '.pdf,.doc,.docx,.txt,.md'
+import { ACCEPT, fileProblem } from '../lib/files'
 
 export function Composer({
   mode,
@@ -32,9 +30,8 @@ export function Composer({
 
   const choose = (picked: File | undefined) => {
     if (!picked) return
-    const ext = picked.name.slice(picked.name.lastIndexOf('.')).toLowerCase()
-    if (!ACCEPT.split(',').includes(ext)) return setFileError(t.badFormat)
-    if (picked.size > MAX_BYTES) return setFileError(t.tooLarge)
+    const problem = fileProblem(picked)
+    if (problem) return setFileError(t[problem])
     setFileError(null)
     setFile(picked)
   }
@@ -74,7 +71,7 @@ export function Composer({
               <span className="text-caption text-fg-muted">· {Math.ceil(file.size / 1024)} Ko</span>
               <button
                 type="button"
-                aria-label="Retirer"
+                aria-label={t.removeFile}
                 onClick={() => setFile(null)}
                 className="ms-1 rounded-md p-1 text-fg-muted hover:bg-bg-muted"
               >
