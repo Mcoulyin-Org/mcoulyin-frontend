@@ -1,6 +1,6 @@
 // The side panel (Design.md §8.5): Progression, Source n, Propriétés.
 
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { gazetteUrl, getPassage } from '../api/client'
 import type { Passage, PassageView, TraceStep } from '../api/types'
@@ -325,12 +325,34 @@ export function SourceSection({
   )
 }
 
-export function SidePanel({ children }: { children: ReactNode }) {
+/** `onClose` adds a top bar with a close button, for layouts without the main header (drafting). */
+export function SidePanel({
+  children,
+  onClose,
+  closeLabel,
+}: {
+  children: ReactNode
+  onClose?: () => void
+  closeLabel?: string
+}) {
   return (
     <aside
       role="complementary"
       className="flex w-[380px] shrink-0 flex-col overflow-y-auto border-s border-border bg-bg-subtle"
     >
+      {onClose && (
+        <div className="flex h-14 shrink-0 items-center justify-end border-b border-border px-3">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            title={closeLabel}
+            className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+          >
+            <X size={18} strokeWidth={1.6} />
+          </button>
+        </div>
+      )}
       {children}
     </aside>
   )

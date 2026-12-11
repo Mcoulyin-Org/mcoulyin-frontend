@@ -76,6 +76,8 @@ const fr = {
     ],
     brief: [
       'Un CDD de quatre ans entre une entreprise et un technicien, avec une période d’essai.',
+      'Un règlement intérieur pour une PME de 30 salariés',
+      'Un avenant de prolongation à un contrat existant',
     ],
   },
   stepNames: {
@@ -99,6 +101,25 @@ const fr = {
   whatToCheckExample: 'Ex. : Vérifie la conformité de ce contrat au droit du travail.',
   startCheck: 'Lancer la vérification',
   fictionalOnly: 'Utilisez des documents fictifs ou anonymisés. Aucune donnée personnelle réelle.',
+  draftHeading: 'Décrivez le document à rédiger',
+  draftIntro: 'Type de document, parties, durée, langue. Ce qui manque restera en espace réservé : rien n’est inventé.',
+  draftPlaceholder: 'Décrire le document…',
+  draftPane: 'Brouillon',
+  draftTitle: (docType: string) => `${docType.charAt(0).toUpperCase()}${docType.slice(1)} — brouillon`,
+  draftEmptyTitle: 'Le brouillon apparaîtra ici',
+  draftEmptyBody: 'Article par article, chaque obligation suivie de sa source. Les informations manquantes restent en',
+  draftEmptyToken: '[ESPACE RÉSERVÉ]',
+  drafting: 'Rédaction en cours',
+  propType: 'Type',
+  propLanguage: 'Langue',
+  propObligations: 'Obligations',
+  propToFill: 'À compléter',
+  obligationsCovered: (n: number, total: number) => `${n} sur ${total} couverte${n > 1 ? 's' : ''}`,
+  placeholderCount: (n: number) => `${n} espace${n > 1 ? 's' : ''} réservé${n > 1 ? 's' : ''}`,
+  seeList: 'Voir la liste',
+  covered: 'Couverte',
+  noObligations: 'Le brouillon n’a pas de liste d’obligations.',
+  openSource: 'Voir la source',
 }
 
 type Copy = typeof fr
@@ -160,7 +181,11 @@ const ar: Copy = {
   openPanel: 'فتح اللوحة',
   starters: {
     question: ['ما هي المدة القصوى لفترة التجربة؟', 'Que prévoyait une loi de 1990 sur le travail ?'],
-    brief: ['عقد عمل محدد المدة لأربع سنوات بين مؤسسة وتقني، مع فترة تجربة.'],
+    brief: [
+      'عقد عمل محدد المدة لأربع سنوات بين مؤسسة وتقني، مع فترة تجربة.',
+      'نظام داخلي لمؤسسة صغيرة ومتوسطة تضم 30 عاملاً',
+      'ملحق لتمديد عقد قائم',
+    ],
   },
   stepNames: {
     plan: 'التحضير',
@@ -183,6 +208,25 @@ const ar: Copy = {
   whatToCheckExample: 'مثال: تحقق من مطابقة هذا العقد لقانون العمل.',
   startCheck: 'بدء التحقق',
   fictionalOnly: 'استعمل وثائق وهمية أو مجهولة الهوية. لا بيانات شخصية حقيقية.',
+  draftHeading: 'صِف الوثيقة المطلوب صياغتها',
+  draftIntro: 'نوع الوثيقة، الأطراف، المدة، اللغة. ما ينقص يبقى حقلاً محجوزاً: لا شيء يُختلق.',
+  draftPlaceholder: 'صِف الوثيقة…',
+  draftPane: 'المسودة',
+  draftTitle: (docType: string) => `${docType} — مسودة`,
+  draftEmptyTitle: 'ستظهر المسودة هنا',
+  draftEmptyBody: 'مادة بمادة، وكل التزام متبوع بمصدره. المعلومات الناقصة تبقى في شكل',
+  draftEmptyToken: '[حقل محجوز]',
+  drafting: 'الصياغة جارية',
+  propType: 'النوع',
+  propLanguage: 'اللغة',
+  propObligations: 'الالتزامات',
+  propToFill: 'للاستكمال',
+  obligationsCovered: (n: number, total: number) => `${n} من ${total} مستوفاة`,
+  placeholderCount: (n: number) => `${n} ${n === 1 ? 'حقل محجوز' : 'حقول محجوزة'}`,
+  seeList: 'عرض القائمة',
+  covered: 'مستوفى',
+  noObligations: 'لا تتضمن المسودة قائمة التزامات.',
+  openSource: 'عرض المصدر',
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

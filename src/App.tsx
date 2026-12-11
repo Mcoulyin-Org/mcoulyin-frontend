@@ -12,10 +12,11 @@ import {
   type TraceStep,
 } from './api/types'
 import type { CiteContext } from './components/CitedText'
-import { AnswerBody, DraftBody, FindingsBody } from './components/Results'
+import { AnswerBody, FindingsBody } from './components/Results'
 import { ProgressSteps, Section, SidePanel, SourceSection } from './components/SidePanel'
 import { CheckStart } from './components/CheckStart'
 import { Composer } from './components/Composer'
+import { DraftWorkspace } from './components/DraftWorkspace'
 import { FindingTag, Logo, Spinner, Wordmark } from './components/ui'
 import { APP_NAME, USE_MOCK } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
@@ -63,7 +64,9 @@ export default function App() {
 
   const running = !!run && !run.result && !run.error
   // Empty states (C1-Home, S-FR-CheckEmpty) have no side panel: it opens with a task or a lookup.
-  const hasPanel = !!run || !!openId
+  // Drafting shows its steps in the conversation column, so its panel opens only for a source.
+  const drafting = mode === 'brief'
+  const hasPanel = drafting ? !!openId : !!run || !!openId
   const checkStart = mode === 'document' && !run
 
   const start = async (input: TaskInput) => {
@@ -187,106 +190,125 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Main */}
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-5">
-          <h1 className="truncate text-[15px] leading-[22px] font-medium">
-            {checkStart ? t.newCheck : t.modeTitles[mode]}
-          </h1>
-          {USE_MOCK && (
-            <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
-              mock
-            </span>
-          )}
-          <div className="flex-1" />
-          <form onSubmit={submitLookup} className="flex items-center gap-1.5 rounded-md border border-border px-2">
-            <Search size={15} strokeWidth={1.6} className="text-fg-muted" />
-            <input
-              value={lookup}
-              onChange={(e) => setLookup(e.target.value)}
-              placeholder="f2025090.loi-25-9001.art5.0"
-              aria-label={t.idLookup}
-              title={t.idLookup}
-              dir="ltr"
-              className={`h-8 w-[250px] bg-transparent font-mono text-[12px] outline-none ${
-                lookup && !PASSAGE_ID_RE.test(lookup.trim()) ? 'text-fg-muted' : ''
-              }`}
-            />
-          </form>
-          {hasPanel && (
-            <button
-              type="button"
-              onClick={() => setPanelOpen(!panelOpen)}
-              aria-label={panelOpen ? t.closePanel : t.openPanel}
-              aria-pressed={panelOpen}
-              className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
-            >
-              <PanelRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" />
-            </button>
-          )}
-        </header>
-
-        <div className="flex-1 overflow-y-auto">
-          <div className={`mx-auto w-full px-6 py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}>
-            {checkStart ? (
-              <CheckStart lang={lang} onSubmit={start} />
-            ) : !run ? (
-              <div className="pt-[10vh]">
-                <div className="mb-6">
-                  <Wordmark />
-                </div>
-                <p className="text-display mb-8 tracking-[-0.02em] rtl:tracking-normal">{t.greeting}</p>
-                {mode !== 'document' && (
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    {t.starters[mode === 'brief' ? 'brief' : 'question'].map((text) => (
-                      <button
-                        key={text}
-                        type="button"
-                        onClick={() => setDraft(text)}
-                        className="rounded-lg border border-border bg-bg px-4 py-3.5 text-start text-[14.5px] hover:bg-bg-subtle"
-                      >
-                        {text}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Thread run={run} lang={lang} ctx={ctx} onRetry={() => start(run.input)} />
+      {drafting ? (
+        <DraftWorkspace
+          run={run}
+          lang={lang}
+          ctx={ctx}
+          running={running}
+          draft={draft}
+          setDraft={setDraft}
+          onSubmit={start}
+          onStop={stop}
+          onRetry={() => run && start(run.input)}
+          onOpenPassage={(id) => {
+            setOpenId(id)
+            setPanelOpen(true)
+          }}
+        />
+      ) : (
+        <main className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-5">
+            <h1 className="truncate text-[15px] leading-[22px] font-medium">
+              {checkStart ? t.newCheck : t.modeTitles[mode]}
+            </h1>
+            {USE_MOCK && (
+              <span className="rounded-sm bg-bg-muted px-1.5 text-caption text-fg-muted" dir="ltr">
+                mock
+              </span>
             )}
-          </div>
-        </div>
+            <div className="flex-1" />
+            <form onSubmit={submitLookup} className="flex items-center gap-1.5 rounded-md border border-border px-2">
+              <Search size={15} strokeWidth={1.6} className="text-fg-muted" />
+              <input
+                value={lookup}
+                onChange={(e) => setLookup(e.target.value)}
+                placeholder="f2025090.loi-25-9001.art5.0"
+                aria-label={t.idLookup}
+                title={t.idLookup}
+                dir="ltr"
+                className={`h-8 w-[250px] bg-transparent font-mono text-[12px] outline-none ${
+                  lookup && !PASSAGE_ID_RE.test(lookup.trim()) ? 'text-fg-muted' : ''
+                }`}
+              />
+            </form>
+            {hasPanel && (
+              <button
+                type="button"
+                onClick={() => setPanelOpen(!panelOpen)}
+                aria-label={panelOpen ? t.closePanel : t.openPanel}
+                aria-pressed={panelOpen}
+                className="flex size-9 items-center justify-center rounded-md text-fg-icon hover:bg-bg-muted"
+              >
+                <PanelRight size={18} strokeWidth={1.6} className="rtl:-scale-x-100" />
+              </button>
+            )}
+          </header>
 
-        <div className="mx-auto w-full max-w-[760px] px-6 pb-5">
-          {!checkStart && (
-            <Composer
-              mode={mode}
-              lang={lang}
-              running={running}
-              onSubmit={start}
-              onStop={stop}
-              draft={draft}
-              setDraft={setDraft}
-            />
-          )}
-          <p className="mt-2 text-center text-caption text-fg-muted">
-            {t.collection} {t.disclaimer}
-          </p>
-        </div>
-      </main>
+          <div className="flex-1 overflow-y-auto">
+            <div className={`mx-auto w-full px-6 py-8 ${checkStart ? 'max-w-[688px]' : 'max-w-[700px]'}`}>
+              {checkStart ? (
+                <CheckStart lang={lang} onSubmit={start} />
+              ) : !run ? (
+                <div className="pt-[10vh]">
+                  <div className="mb-6">
+                    <Wordmark />
+                  </div>
+                  <p className="text-display mb-8 tracking-[-0.02em] rtl:tracking-normal">{t.greeting}</p>
+                  {mode === 'question' && (
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      {t.starters.question.map((text) => (
+                        <button
+                          key={text}
+                          type="button"
+                          onClick={() => setDraft(text)}
+                          className="rounded-lg border border-border bg-bg px-4 py-3.5 text-start text-[14.5px] hover:bg-bg-subtle"
+                        >
+                          {text}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Thread run={run} lang={lang} ctx={ctx} onRetry={() => start(run.input)} />
+              )}
+            </div>
+          </div>
+
+          <div className="mx-auto w-full max-w-[760px] px-6 pb-5">
+            {!checkStart && (
+              <Composer
+                mode={mode}
+                lang={lang}
+                running={running}
+                onSubmit={start}
+                onStop={stop}
+                draft={draft}
+                setDraft={setDraft}
+              />
+            )}
+            <p className="mt-2 text-center text-caption text-fg-muted">
+              {t.collection} {t.disclaimer}
+            </p>
+          </div>
+        </main>
+      )}
 
       {panelOpen && hasPanel && (
-        <SidePanel>
-          <Section
-            title={t.progress}
-            meta={run ? t.stepsMeta(run.steps.length, run.result ? run.steps.length : run.steps.length + 1) : null}
-          >
-            {run ? (
-              <ProgressSteps steps={run.steps} running={running} lang={lang} />
-            ) : (
-              <p className="text-small text-fg-muted">—</p>
-            )}
-          </Section>
+        <SidePanel onClose={drafting ? () => setOpenId(null) : undefined} closeLabel={t.closePanel}>
+          {!drafting && (
+            <Section
+              title={t.progress}
+              meta={run ? t.stepsMeta(run.steps.length, run.result ? run.steps.length : run.steps.length + 1) : null}
+            >
+              {run ? (
+                <ProgressSteps steps={run.steps} running={running} lang={lang} />
+              ) : (
+                <p className="text-small text-fg-muted">—</p>
+              )}
+            </Section>
+          )}
           <SourceSection
             key={lang}
             sources={sources}
@@ -365,7 +387,6 @@ function Thread({
           <>
             {result.trace.task_kind === 'question' && <AnswerBody result={result} ctx={ctx} />}
             {result.trace.task_kind === 'document' && <FindingsBody result={result} lang={lang} ctx={ctx} />}
-            {result.trace.task_kind === 'brief' && <DraftBody result={result} lang={lang} ctx={ctx} />}
           </>
         )}
       </div>

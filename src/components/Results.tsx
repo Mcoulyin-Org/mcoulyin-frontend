@@ -1,11 +1,10 @@
-// What the assistant shows once a task is done: an answer, a findings report or a draft.
+// What the assistant shows once a task is done: an answer or a findings report. Drafts live in
+// DraftWorkspace.
 
-import { Copy } from 'lucide-react'
-import { useState } from 'react'
-import type { DraftResult, Finding, TaskResult } from '../api/types'
+import type { Finding, TaskResult } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { finalDetail } from '../lib/result'
-import { CitedMarkdown, CitedText, type CiteContext } from './CitedText'
+import { CitedText, type CiteContext } from './CitedText'
 import { FindingTag, WithPlaceholders } from './ui'
 
 export function AnswerBody({ result, ctx }: { result: TaskResult; ctx: CiteContext }) {
@@ -31,8 +30,7 @@ function FindingRow({ finding, lang, ctx }: { finding: Finding; lang: Lang; ctx:
       </div>
       <div className="min-w-0">
         <p className="text-[15px] leading-[22px] font-medium">
-          {finding.status === 'satisfied' ? finding.rule : finding.issue}{' '}
-          <CitedText text={`(${refs})`} ctx={ctx} />
+          {finding.status === 'satisfied' ? finding.rule : finding.issue} <CitedText text={`(${refs})`} ctx={ctx} />
         </p>
         {finding.clause && (
           <p className="mt-1 text-caption text-fg-muted">
@@ -89,62 +87,6 @@ export function FindingsBody({ result, lang, ctx }: { result: TaskResult; lang: 
             <FindingRow key={f.requirement} finding={f} lang={lang} ctx={ctx} />
           ))}
         </details>
-      )}
-    </div>
-  )
-}
-
-export function DraftBody({ result, lang, ctx }: { result: TaskResult; lang: Lang; ctx: CiteContext }) {
-  const t = COPY[lang]
-  const [copied, setCopied] = useState(false)
-  const draft = finalDetail<DraftResult>(result)
-  const document = draft?.document ?? result.record.answer
-  const language = result.trace.language
-  const copy = async () => {
-    await navigator.clipboard.writeText(document)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
-  }
-  return (
-    <div>
-      <article
-        lang={language}
-        dir={language === 'ar' ? 'rtl' : 'ltr'}
-        className="law-body rounded-lg border border-border bg-bg px-8 py-7"
-      >
-        <CitedMarkdown text={document} ctx={ctx} />
-      </article>
-      <div className="mt-3 flex justify-end">
-        <button
-          type="button"
-          onClick={copy}
-          className="flex h-9 items-center gap-2 rounded-md bg-ink px-4 text-[14px] font-medium text-white hover:bg-ink-hover"
-        >
-          <Copy size={16} strokeWidth={1.6} />
-          {copied ? t.copied : t.copyText}
-        </button>
-      </div>
-      {draft && draft.notes.length > 0 && (
-        <section className="mt-6">
-          <h3 className="mb-2 text-[14px] font-semibold">{t.notes}</h3>
-          <ul className="list-disc space-y-1.5 ps-5 text-body">
-            {draft.notes.map((note, i) => (
-              <li key={i}>
-                <CitedText text={note} ctx={ctx} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {draft && draft.missing.length > 0 && (
-        <section className="mt-5">
-          <h3 className="mb-2 text-[14px] font-semibold">{t.missingFacts}</h3>
-          <ul className="list-disc space-y-1 ps-5 text-body">
-            {draft.missing.map((fact, i) => (
-              <li key={i}>{fact}</li>
-            ))}
-          </ul>
-        </section>
       )}
     </div>
   )
