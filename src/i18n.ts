@@ -155,6 +155,13 @@ const fr = {
 
 type Copy = typeof fr
 
+function arPlural(n: number, one: string, two: string, few: string, many: string): string {
+  if (n === 1) return one
+  if (n === 2) return two
+  if (n >= 3 && n <= 10) return `${n} ${few}`
+  return `${n} ${many}`
+}
+
 const ar: Copy = {
   modes: { question: 'سؤال', document: 'تحقق', brief: 'صياغة' },
   modeTitles: { question: 'سؤال', document: 'التحقق من وثيقة', brief: 'الصياغة انطلاقاً من موجز' },
@@ -174,11 +181,11 @@ const ar: Copy = {
   disclaimer: `يقدّم ${APP_NAME} معلومات ولا يُغني عن استشارة محامٍ.`,
   collection: 'الجريدة الرسمية للجمهورية الجزائرية، من 1 يناير 2020 إلى 30 نوفمبر 2026.',
   running: 'جارٍ…',
-  grounded: (n: number) => `إجابة مُسندة إلى ${n} ${n === 1 ? 'مادة' : 'مواد'} · تم التحقق`,
+  grounded: (n: number) => `إجابة مُسندة إلى ${arPlural(n, 'مادة واحدة', 'مادتين', 'مواد', 'مادة')} · تم التحقق`,
   refusedHeader: 'سؤال خارج نطاق المجموعة',
   fallbackHeader: 'الخدمة غير متاحة',
   progress: 'سير العمل',
-  stepsMeta: (done: number, total: number) => `${done} من ${total} خطوات`,
+  stepsMeta: (done: number, total: number) => `${done} من ${arPlural(total, 'خطوة واحدة', 'خطوتين', 'خطوات', 'خطوة')}`,
   source: 'المصدر',
   noSourceYet: 'لا يوجد مصدر بعد',
   properties: 'الخصائص',
@@ -196,8 +203,10 @@ const ar: Copy = {
   idLookup: 'فتح مقطع بمعرّفه',
   joIssue: (n: number, date: string, page: number) => `الجريدة الرسمية عدد ${n} · ${date} · صفحة ${page}`,
   findings: { contradicted: 'غير مطابق', missing: 'بند ناقص', satisfied: 'مطابق' },
-  satisfiedCount: (n: number) => `${n} ${n === 1 ? 'شرط مستوفى' : 'شروط مستوفاة'}`,
-  issuesSummary: (n: number) => (n ? `${n} ${n === 1 ? 'خلل' : 'اختلالات'}` : 'لم يُعثر على أي خلل'),
+  satisfiedCount: (n: number) =>
+    n === 0 ? 'لا توجد شروط مستوفاة' : arPlural(n, 'شرط واحد مستوفى', 'شرطان مستوفيان', 'شروط مستوفاة', 'شرطاً مستوفى'),
+  issuesSummary: (n: number) =>
+    n === 0 ? 'لم يُعثر على أي خلل' : arPlural(n, 'خلل واحد', 'خللان', 'اختلالات', 'خللاً'),
   proposedText: 'النص المقترح',
   clauseQuote: 'بند الوثيقة',
   rule: 'القاعدة',
@@ -210,7 +219,7 @@ const ar: Copy = {
   closePanel: 'إغلاق اللوحة',
   openPanel: 'فتح اللوحة',
   starters: {
-    question: ['ما هي المدة القصوى لفترة التجربة؟', 'Que prévoyait une loi de 1990 sur le travail ?'],
+    question: ['ما هي المدة القصوى لفترة التجربة؟', 'ماذا كان ينص قانون من سنة 1990 بشأن العمل؟'],
     brief: [
       'عقد عمل محدد المدة لأربع سنوات بين مؤسسة وتقني، مع فترة تجربة.',
       'نظام داخلي لمؤسسة صغيرة ومتوسطة تضم 30 عاملاً',
@@ -221,7 +230,7 @@ const ar: Copy = {
     plan: 'التحضير',
     search: 'البحث في المجموعة',
     read: 'القراءة والتقطيع',
-    check: 'المقارنة بندا بندا',
+    check: 'المقارنة بنداً بنداً',
     draft: 'الصياغة',
     verify: 'التحقق من كل إحالة',
     answer: 'الإجابة',
@@ -252,7 +261,7 @@ const ar: Copy = {
   propObligations: 'الالتزامات',
   propToFill: 'للاستكمال',
   obligationsCovered: (n: number, total: number) => `${n} من ${total} مستوفاة`,
-  placeholderCount: (n: number) => `${n} ${n === 1 ? 'حقل محجوز' : 'حقول محجوزة'}`,
+  placeholderCount: (n: number) => arPlural(n, 'حقل محجوز واحد', 'حقلان محجوزان', 'حقول محجوزة', 'حقلاً محجوزاً'),
   seeList: 'عرض القائمة',
   covered: 'مستوفى',
   noObligations: 'لا تتضمن المسودة قائمة التزامات.',
@@ -270,7 +279,7 @@ const ar: Copy = {
     },
     check: { title: 'التحقق من عقد', hint: 'PDF أو Word، بنداً بنداً' },
     draft: { title: 'صياغة وثيقة', hint: 'عقد، نظام داخلي…' },
-    lookup: { title: 'فتح مقطع', hint: 'الصق معرّفاً، مثلاً f2025090…' },
+    lookup: { title: 'فتح مقطع', hint: 'الصق معرّفاً، مثلاً a2025090…' },
   },
   corpusLine: 'المجموعة: الجريدة الرسمية 2020-01 ← 2026-11، الطبعتان الفرنسية والعربية.',
   lookupPlaceholder: 'ابحث أو الصق معرّفاً',
@@ -280,7 +289,7 @@ const ar: Copy = {
   askAboutText: 'طرح سؤال حول هذا النص',
   askAbout: (ref: string) => `ماذا ينص ${ref}؟`,
   joShort: (n: number, year: number, page: number) => `ج.ر عدد ${n}/${year} · ص. ${page}`,
-  notAnId: 'الصق معرّف مقطع، مثلاً f2025090.loi-25-9001.art5.0.',
+  notAnId: 'الصق معرّف مقطع، مثلاً a2025090.loi-25-9001.art12bis.0.',
   lookupNote: 'دون استدعاء النموذج.',
   errors: {
     offline: 'الخادم لا يستجيب. تأكد من تشغيل الواجهة الخلفية (make dev).',
