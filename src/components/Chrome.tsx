@@ -23,7 +23,7 @@ import { PASSAGE_ID_RE } from '../api/types'
 import { COPY, type Lang, type Mode } from '../i18n'
 import { groupConversations, type Conversation } from '../lib/history'
 import { useIsWide } from '../lib/media'
-import type { Theme } from '../lib/theme'
+import type { Theme, ThemeToggleOrigin } from '../lib/theme'
 import { Logo, Wordmark } from './ui'
 
 const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
@@ -85,7 +85,7 @@ export function LangSwitch({
   )
 }
 
-/** Light / dark mode toggle button with consistent styling. */
+/** Light / dark mode toggle button with smooth icon morph and circular reveal origin. */
 export function ThemeToggle({
   theme,
   onToggle,
@@ -93,23 +93,42 @@ export function ThemeToggle({
   shape = 'rounded',
 }: {
   theme: Theme
-  onToggle: () => void
+  onToggle: (origin?: ThemeToggleOrigin) => void
   lang: Lang
   shape?: 'rounded' | 'pill'
 }) {
   const t = COPY[lang]
-  const label = theme === 'dark' ? t.lightMode : t.darkMode
+  const dark = theme === 'dark'
+  const label = dark ? t.lightMode : t.darkMode
   return (
     <button
       type="button"
-      onClick={onToggle}
+      onClick={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect()
+        onToggle({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+      }}
       aria-label={label}
       title={label}
-      className={`flex shrink-0 items-center justify-center border border-border bg-bg-elevated/80 text-fg-icon transition-colors duration-150 hover:border-border-strong hover:bg-bg-muted hover:text-fg active:scale-[0.97] ${
+      className={`flex shrink-0 items-center justify-center border border-border bg-bg-elevated/80 text-fg-icon transition-colors duration-150 hover:border-border-strong hover:bg-bg-muted hover:text-fg active:scale-[0.92] ${
         shape === 'pill' ? 'size-10 rounded-full' : 'size-9 rounded-[10px]'
       }`}
     >
-      {theme === 'dark' ? <Sun size={17} strokeWidth={1.7} /> : <Moon size={17} strokeWidth={1.7} />}
+      <span className="relative flex size-[17px] items-center justify-center">
+        <Sun
+          size={17}
+          strokeWidth={1.7}
+          className={`absolute transition-[transform,opacity] duration-300 ease-[var(--ease-atelier)] ${
+            dark ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'
+          }`}
+        />
+        <Moon
+          size={17}
+          strokeWidth={1.7}
+          className={`absolute transition-[transform,opacity] duration-300 ease-[var(--ease-atelier)] ${
+            dark ? '-rotate-90 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100'
+          }`}
+        />
+      </span>
     </button>
   )
 }
@@ -301,7 +320,7 @@ export function Sidebar({
   onRenameEntry: (chatId: string, title: string) => void
   onDeleteEntry: (chatId: string) => void
   onToggleLang: () => void
-  onToggleTheme: () => void
+  onToggleTheme: (origin?: ThemeToggleOrigin) => void
 }) {
   const t = COPY[lang]
   const wide = useIsWide()
@@ -493,7 +512,7 @@ export function MobileHeader({
   title: string
   onOpenMenu: () => void
   onToggleLang: () => void
-  onToggleTheme: () => void
+  onToggleTheme: (origin?: ThemeToggleOrigin) => void
 }) {
   const t = COPY[lang]
   return (
@@ -601,7 +620,7 @@ export function HistoryDrawer({
   onOpenHistory: () => void
   onOpenPassage: (passageId: string) => void
   onNewTask: () => void
-  onToggleTheme: () => void
+  onToggleTheme: (origin?: ThemeToggleOrigin) => void
   onClose: () => void
 }) {
   const t = COPY[lang]
