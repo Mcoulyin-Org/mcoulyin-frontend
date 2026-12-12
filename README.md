@@ -22,6 +22,26 @@ VITE_API_KEY=<the back-end's API_KEY>
 `npm run dev` proxies `/api` to `http://localhost:8000` (`VITE_API_PROXY` to change it). See
 `.env.example` for every setting.
 
+## Prebuilt UI
+
+`dist/` is the production build, committed for judging. Serve it with the back-end running on
+port 8000:
+
+```bash
+npm run preview -- --port 5173   # http://localhost:5173, proxies /api to http://localhost:8000
+```
+
+Any static server that serves `dist/` and proxies `/api` to the back-end on `:8000` works too.
+The build calls the API on the same origin (`/api`) and carries the judge `API_KEY` from
+qanun-backend's committed `.env`.
+
+Rebuild with `npm run build`. Vite inlines every `VITE_*` value into `dist/`, and `.env.local` is
+loaded too, so set the judge values on the command line to keep a personal key out of the build:
+
+```bash
+VITE_API_KEY=<judge API_KEY> VITE_API_BASE= VITE_APP_NAME= VITE_INTERVIEW_MOCK= npm run build
+```
+
 ## What it calls
 
 | Call | Used for |
