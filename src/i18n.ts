@@ -225,6 +225,7 @@ const fr = {
     leafRunning: 'Réponse en cours pour ce scénario…',
     leafReady: 'Réponse prête pour ce scénario.',
     canvas: 'Arbre des scénarios',
+    scenarios: (n: number) => `${n} scénario${n > 1 ? 's' : ''}`,
     findingsCount: (n: number) =>
       n ? `${n} point${n > 1 ? 's' : ''} à revoir dans le document.` : 'Aucun écart trouvé.',
   },
@@ -449,6 +450,7 @@ const ar: Copy = {
     leafRunning: 'جارٍ إعداد الإجابة لهذا السيناريو…',
     leafReady: 'الإجابة جاهزة لهذا السيناريو.',
     canvas: 'شجرة السيناريوهات',
+    scenarios: (n: number) => arPlural(n, 'سيناريو واحد', 'سيناريوهان', 'سيناريوهات', 'سيناريو'),
     findingsCount: (n: number) =>
       n ? `${arPlural(n, 'نقطة واحدة', 'نقطتان', 'نقاط', 'نقطة')} للمراجعة في الوثيقة.` : 'لم يُعثر على أي مخالفة.',
   },

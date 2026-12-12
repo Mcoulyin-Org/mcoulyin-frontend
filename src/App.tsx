@@ -27,6 +27,7 @@ import {
   deleteConversation,
   loadConversations,
   renameConversation,
+  saveTree,
   saveTurn,
   turnInput,
   type Conversation,
@@ -93,7 +94,24 @@ export default function App() {
   const phone = useIsPhone()
   const t = COPY[lang]
   const session = useTreeSession()
-  const treeOpen = SCENARIO_TREE && !!session.tree
+  // A tree opens from the home input only with SCENARIO_TREE on, but a saved one always reopens.
+  const treeOpen = !!session.tree
+
+  // Save the tree as its history entry once its changes settle (streamed steps come in bursts).
+  // Only a change to its nodes counts: reopening it or moving around it doesn't bump its date.
+  const savedNodes = useRef<object | null>(null)
+  useEffect(() => {
+    const tree = session.tree
+    if (!tree) return
+    activeChatIdRef.current = tree.id
+    setActiveChatId(tree.id)
+    if (tree.nodes === savedNodes.current) return
+    const timer = setTimeout(() => {
+      savedNodes.current = tree.nodes
+      setHistory((entries) => saveTree(tree, entries))
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [session.tree])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -230,6 +248,17 @@ export default function App() {
   /** Shows a stored conversation with all its turns and sources. */
   const reopen = (conv: Conversation) => {
     controller.current?.abort()
+    if (conv.tree) {
+      setShowHistory(false)
+      setMode(conv.kind)
+      setReopened(true)
+      setOpenId(null)
+      setRuns([])
+      setSelectedRunId(null)
+      savedNodes.current = conv.tree.nodes
+      session.load(conv.tree)
+      return
+    }
     session.reset()
     setShowHistory(false)
     setMode(conv.kind)

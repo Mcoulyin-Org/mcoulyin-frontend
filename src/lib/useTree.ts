@@ -15,6 +15,8 @@ export interface TreeSession {
   errors: Record<string, Error>
   /** Start a tree. A document root needs its file: it stays in memory, never in the tree. */
   start: (root: T.RootData, file?: File) => void
+  /** Reopen a saved tree. A check's file is not kept, so its report can't be run again. */
+  load: (tree: T.Tree) => void
   answer: (questionId: string, input: T.AnswerInput) => void
   answerNow: (questionId: string) => void
   retry: (nodeId: string) => void
@@ -140,6 +142,16 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     [abortAll, askUnder, leafUnder],
   )
 
+  const load = useCallback(
+    (saved: T.Tree) => {
+      abortAll()
+      setErrors({})
+      file.current = null
+      commit(saved)
+    },
+    [abortAll, commit],
+  )
+
   const answer = useCallback(
     (questionId: string, input: T.AnswerInput) => {
       if (!current.current) return
@@ -184,5 +196,5 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     commit(null)
   }, [abortAll, commit])
 
-  return { tree, errors, start, answer, answerNow, retry, select, reset }
+  return { tree, errors, start, load, answer, answerNow, retry, select, reset }
 }

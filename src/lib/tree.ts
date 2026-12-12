@@ -201,11 +201,38 @@ export function interviewRequest(tree: Tree, nodeId: string): InterviewRequest |
   return { root, path: pathTo(tree, nodeId), passages: tree.passages }
 }
 
+/** How many scenarios the tree holds: the ends of its branches (a check report counts once). */
+export function scenarioCount(tree: Tree): number {
+  const nodes = Object.values(tree.nodes)
+  return nodes.filter(
+    (n) => n.parentId && n.kind !== 'finding' && !nodes.some((c) => c.parentId === n.id && c.kind !== 'finding'),
+  ).length
+}
+
 /** Ready leaves, in the order they were added, for Compare scenarios. */
 export function leaves(tree: Tree): NodeOf<'leaf'>[] {
   return Object.values(tree.nodes).filter(
     (n): n is NodeOf<'leaf'> => n.kind === 'leaf' && n.status === 'ready',
   )
+}
+
+/**
+ * The tree as it can be saved: questions still loading and leaves that never finished are left
+ * out (the calls behind them die with the page). Answering the same way again asks once more. An
+ * active node that was left out passes the focus to its nearest kept ancestor.
+ */
+export function savable(tree: Tree): Tree {
+  const drop = (n: TreeNode) =>
+    (n.kind === 'question' && n.status === 'pending') || (n.kind === 'leaf' && n.status !== 'ready')
+  const nodes: Record<string, TreeNode> = {}
+  for (const node of Object.values(tree.nodes)) {
+    // Parents come before their children, so a dropped parent is already missing here.
+    if (drop(node) || (node.parentId && !nodes[node.parentId])) continue
+    nodes[node.id] = node
+  }
+  let activeId: string | null = tree.activeId
+  while (activeId && !nodes[activeId]) activeId = tree.nodes[activeId]?.parentId ?? null
+  return { ...tree, nodes, activeId: activeId ?? tree.rootId }
 }
 
 // ── Changing ────────────────────────────────────────────────────────────────────────────────────

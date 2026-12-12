@@ -25,6 +25,7 @@ import { groupConversations, type Conversation } from '../lib/history'
 import { useIsWide } from '../lib/media'
 import type { Theme, ThemeToggleOrigin } from '../lib/theme'
 import { Logo, Wordmark } from './ui'
+import { scenarioCount } from '../lib/tree'
 
 const MODE_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
 const MODES = Object.keys(MODE_ICONS) as Mode[]
@@ -243,7 +244,7 @@ function RecentList({
                           </span>
                           {roomy && (
                             <span className="block truncate text-[12px] leading-[17px] text-fg-muted">
-                              {t.messageCount(conv.turns.length)} · {dateFormat.format(new Date(conv.updatedAt))}
+                              {(conv.tree ? t.tree.scenarios(scenarioCount(conv.tree)) : t.messageCount(conv.turns.length))} · {dateFormat.format(new Date(conv.updatedAt))}
                             </span>
                           )}
                         </span>
