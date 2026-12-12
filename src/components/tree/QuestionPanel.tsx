@@ -11,7 +11,6 @@ import * as T from '../../lib/tree'
 import type { DraftResult } from '../../api/types'
 import { finalDetail } from '../../lib/result'
 import { CitedMarkdown, CitedText, type CiteContext } from '../CitedText'
-import { PlaceholderFields } from '../DraftWorkspace'
 import { downloadDraftPdf } from '../../lib/pdf'
 import { AnswerBody } from '../Results'
 import type { LeafAction } from '../../lib/useTree'
@@ -432,21 +431,27 @@ function LeafView({
             <p lang={result.trace.language} dir="auto">
               {result.record.answer}
             </p>
-          ) : filled ? (
+          ) : draft && filled ? (
             <>
               {onValues && draftResult && draftResult.placeholders.length > 0 && (
-                <div className="mb-4">
-                  <h3 className="mb-2 text-caption font-medium text-fg-muted">{t.placeholders}</h3>
-                  <PlaceholderFields
-                    tokens={draftResult.placeholders}
-                    values={node.data.values}
-                    onValues={(values) => onValues(node.id, values)}
-                    language={result.trace.language}
-                  />
-                </div>
+                <p className="mb-3 text-caption text-fg-muted">{t.fillPlaceholdersHint}</p>
               )}
               <div className="font-law" lang={result.trace.language} dir="auto">
-                <CitedMarkdown text={filled} ctx={ctx} />
+                <CitedMarkdown
+                  text={draft}
+                  ctx={
+                    onValues
+                      ? {
+                          ...ctx,
+                          placeholders: {
+                            values: node.data.values ?? {},
+                            onChange: (token, value) => onValues(node.id, { ...node.data.values, [token]: value }),
+                            hint: t.fillPlaceholder,
+                          },
+                        }
+                      : ctx
+                  }
+                />
               </div>
               <div className="mt-4 border-t border-border pt-4">
                 <button

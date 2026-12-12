@@ -4,7 +4,7 @@ import { Fragment } from 'react'
 import type { Citation, Language } from '../api/types'
 import { segment, type Source } from '../lib/citations'
 import { parseBlocks } from '../lib/markdown'
-import { CitationChip, WithPlaceholders } from './ui'
+import { CitationChip, WithPlaceholders, type PlaceholderEdit } from './ui'
 
 export interface CiteContext {
   citations: Citation[]
@@ -14,6 +14,8 @@ export interface CiteContext {
   onOpen: (source: Source) => void
   label: string
   language: Language
+  /** A draft's placeholders, filled in place (scenario tree and draft editor). */
+  placeholders?: PlaceholderEdit
 }
 
 export function CitedText({ text, ctx }: { text: string; ctx: CiteContext }) {
@@ -40,10 +42,10 @@ export function CitedText({ text, ctx }: { text: string; ctx: CiteContext }) {
             {runs[i].map((run, j) =>
               !run.text ? null : run.bold ? (
                 <strong key={j} className="font-semibold">
-                  <WithPlaceholders text={run.text} />
+                  <WithPlaceholders text={run.text} edit={ctx.placeholders} />
                 </strong>
               ) : (
-                <WithPlaceholders key={j} text={run.text} />
+                <WithPlaceholders key={j} text={run.text} edit={ctx.placeholders} />
               ),
             )}
           </Fragment>
