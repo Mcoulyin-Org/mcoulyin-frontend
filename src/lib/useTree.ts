@@ -1,20 +1,32 @@
-// Feeds the scenario tree: holds it, runs the interview calls and fills pending nodes as replies
-// arrive. The canvas and the question panel only read the tree and call these actions.
+// Feeds the scenario tree: holds it, runs the interview calls and the leaves' tasks, and fills
+// pending nodes as replies arrive. The canvas and the question panel only read the tree and call
+// these actions.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { runTask } from '../api/client'
 import { nextQuestion } from '../api/interview'
+import type { Finding } from '../api/types'
+import { finalDetail, orderFindings } from './result'
 import * as T from './tree'
 
 export interface TreeSession {
   tree: T.Tree | null
   /** The error behind each failed node, kept as an Error so it is described in the current language. */
   errors: Record<string, Error>
-  start: (root: T.RootData) => void
+  /** Start a tree. A document root needs its file: it stays in memory, never in the tree. */
+  start: (root: T.RootData, file?: File) => void
   answer: (questionId: string, input: T.AnswerInput) => void
   answerNow: (questionId: string) => void
   retry: (nodeId: string) => void
   select: (nodeId: string) => void
   reset: () => void
+}
+
+function without(errors: Record<string, Error>, id: string): Record<string, Error> {
+  if (!(id in errors)) return errors
+  const rest = { ...errors }
+  delete rest[id]
+  return rest
 }
 
 export function useTreeSession(initial: T.Tree | null = null): TreeSession {
@@ -23,6 +35,7 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
   // The tree as of the last change, for async steps that must build on the latest state.
   const current = useRef<T.Tree | null>(initial)
   const calls = useRef(new Map<string, AbortController>())
+  const file = useRef<File | null>(null)
 
   const commit = useCallback((next: T.Tree | null) => {
     current.current = next
@@ -36,23 +49,14 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
 
   useEffect(() => abortAll, [abortAll])
 
-  /** Fill pending question `id` from the interview. Several can run at once, one per branch. */
-  const fetchQuestion = useCallback(
-    async (id: string) => {
-      const tree = current.current
-      const request = tree && T.interviewRequest(tree, id)
-      if (!request) return
+  /** Run `work` for node `id` with its own abort signal; a failure marks the node and keeps the error. */
+  const track = useCallback(
+    async (id: string, work: (signal: AbortSignal) => Promise<void>) => {
       const controller = new AbortController()
       calls.current.set(id, controller)
-      setErrors((prev) => {
-        if (!(id in prev)) return prev
-        const rest = { ...prev }
-        delete rest[id]
-        return rest
-      })
+      setErrors((prev) => without(prev, id))
       try {
-        const step = await nextQuestion(request, controller.signal)
-        if (current.current?.nodes[id]) commit(T.resolveQuestion(current.current, id, step))
+        await work(controller.signal)
       } catch (error) {
         if ((error as Error).name === 'AbortError' || !current.current?.nodes[id]) return
         commit(T.failNode(current.current, id, (error as Error).message))
@@ -64,29 +68,76 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     [commit],
   )
 
+  /** Fill pending question `id` from the interview. Several can run at once, one per branch. */
+  const fetchQuestion = useCallback(
+    (id: string) =>
+      track(id, async (signal) => {
+        const request = current.current && T.interviewRequest(current.current, id)
+        if (!request) return
+        const step = await nextQuestion(request, signal)
+        if (current.current?.nodes[id]) commit(T.resolveQuestion(current.current, id, step))
+      }),
+    [commit, track],
+  )
+
+  /**
+   * Run pending leaf `id`. Only a check runs for now: it needs no facts. Question and brief leaves
+   * wait for the `facts` and `passages` fields on /tasks (qanun-backend #134).
+   */
+  const runLeaf = useCallback(
+    (id: string) =>
+      track(id, async (signal) => {
+        const tree = current.current
+        const leaf = tree?.nodes[id]
+        const root = tree?.nodes[tree.rootId]
+        if (leaf?.kind !== 'leaf' || root?.kind !== 'root' || leaf.data.task !== 'document' || !file.current) return
+        const result = await runTask(
+          { kind: 'document', file: file.current, instruction: root.data.instruction },
+          (step) => {
+            if (current.current?.nodes[id]) commit(T.addLeafStep(current.current, id, step))
+          },
+          signal,
+        )
+        if (!current.current?.nodes[id]) return
+        const findings = finalDetail<{ findings: Finding[] }>(result)?.findings ?? []
+        const done = T.finishLeaf(current.current, id, result)
+        commit(T.addFindings(done, id, orderFindings(findings).filter((f) => f.status !== 'satisfied')))
+      }),
+    [commit, track],
+  )
+
+  /** Add a pending leaf under `parentId`, make it active and run it. */
+  const leafUnder = useCallback(
+    (base: T.Tree, parentId: string) => {
+      const { tree, id } = T.addLeaf(base, parentId, T.leafTaskFor(base, parentId))
+      commit(tree)
+      void runLeaf(id)
+    },
+    [commit, runLeaf],
+  )
+
   /** Ask under `parentId`, or end the path in a leaf when it is as deep as it may go. */
   const askUnder = useCallback(
     (base: T.Tree, parentId: string) => {
-      if (!T.canAsk(base, parentId)) {
-        commit(T.addLeaf(base, parentId, T.leafTaskFor(base, parentId)).tree)
-        return
-      }
+      if (!T.canAsk(base, parentId)) return leafUnder(base, parentId)
       const { tree, id } = T.askNext(base, parentId)
       commit(tree)
       void fetchQuestion(id)
     },
-    [commit, fetchQuestion],
+    [commit, fetchQuestion, leafUnder],
   )
 
   const start = useCallback(
-    (root: T.RootData) => {
+    (root: T.RootData, attached?: File) => {
       abortAll()
       setErrors({})
+      file.current = attached ?? null
       const tree = T.createTree(root)
-      if (root.task === 'document') commit(T.addLeaf(tree, tree.rootId, 'document').tree)
+      // A check has no interview of its own: its report is the first leaf.
+      if (root.task === 'document') leafUnder(tree, tree.rootId)
       else askUnder(tree, tree.rootId)
     },
-    [abortAll, askUnder, commit],
+    [abortAll, askUnder, leafUnder],
   )
 
   const answer = useCallback(
@@ -103,20 +154,20 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
 
   const answerNow = useCallback(
     (questionId: string) => {
-      if (!current.current) return
-      commit(T.addLeaf(current.current, questionId, T.leafTaskFor(current.current, questionId)).tree)
+      if (current.current) leafUnder(current.current, questionId)
     },
-    [commit],
+    [leafUnder],
   )
 
   const retry = useCallback(
     (nodeId: string) => {
       const node = current.current?.nodes[nodeId]
-      if (!current.current || node?.kind !== 'question' || node.status !== 'error') return
+      if (!current.current || !node || node.status !== 'error') return
+      if (node.kind !== 'question' && node.kind !== 'leaf') return
       commit(T.markPending(current.current, nodeId))
-      void fetchQuestion(nodeId)
+      void (node.kind === 'question' ? fetchQuestion(nodeId) : runLeaf(nodeId))
     },
-    [commit, fetchQuestion],
+    [commit, fetchQuestion, runLeaf],
   )
 
   const select = useCallback(
@@ -129,6 +180,7 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
   const reset = useCallback(() => {
     abortAll()
     setErrors({})
+    file.current = null
     commit(null)
   }, [abortAll, commit])
 

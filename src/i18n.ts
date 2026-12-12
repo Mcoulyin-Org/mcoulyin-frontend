@@ -224,6 +224,9 @@ const fr = {
     noFacts: 'Aucun fait précisé.',
     leafRunning: 'Réponse en cours pour ce scénario…',
     leafReady: 'Réponse prête pour ce scénario.',
+    canvas: 'Arbre des scénarios',
+    findingsCount: (n: number) =>
+      n ? `${n} point${n > 1 ? 's' : ''} à revoir dans le document.` : 'Aucun écart trouvé.',
   },
 }
 
@@ -445,6 +448,9 @@ const ar: Copy = {
     noFacts: 'لم تُحدَّد أي وقائع.',
     leafRunning: 'جارٍ إعداد الإجابة لهذا السيناريو…',
     leafReady: 'الإجابة جاهزة لهذا السيناريو.',
+    canvas: 'شجرة السيناريوهات',
+    findingsCount: (n: number) =>
+      n ? `${arPlural(n, 'نقطة واحدة', 'نقطتان', 'نقاط', 'نقطة')} للمراجعة في الوثيقة.` : 'لم يُعثر على أي مخالفة.',
   },
 }
 

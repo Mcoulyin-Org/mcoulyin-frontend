@@ -16,8 +16,9 @@ import { TaskError } from './components/TaskError'
 import { LookupDialog } from './components/LookupDialog'
 import { Splash } from './components/Splash'
 import { HistoryDrawer, MobileHeader, MobileNav, Sidebar } from './components/Chrome'
+import { TreeScreen } from './components/tree/TreeScreen'
 import { CopyButton, FindingTag, Logo, Spinner, UserMessageBubble } from './components/ui'
-import { APP_NAME } from './config'
+import { APP_NAME, SCENARIO_TREE } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
 import { formatRefs, segment, sourceList, type Source } from './lib/citations'
 import { finalDetail, orderFindings } from './lib/result'
@@ -34,6 +35,8 @@ import { runningStep } from './lib/steps'
 import { useIsPhone } from './lib/media'
 import { useSidebarOpen } from './lib/sidebar'
 import { useTheme } from './lib/theme'
+import type { RootData } from './lib/tree'
+import { useTreeSession } from './lib/useTree'
 
 interface Run {
   id: string
@@ -89,6 +92,8 @@ export default function App() {
   const threadEndRef = useRef<HTMLDivElement>(null)
   const phone = useIsPhone()
   const t = COPY[lang]
+  const session = useTreeSession()
+  const treeOpen = SCENARIO_TREE && !!session.tree
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -115,7 +120,9 @@ export default function App() {
   // Empty states (C1-Home, S-FR-CheckEmpty) have no side panel: it opens with a task or a lookup.
   // Drafting shows its steps in the conversation column, so its panel opens only for a source.
   const drafting = mode === 'brief'
-  const hasPanel = !showHistory && (drafting ? !!openId : hasRuns || !!openId)
+  // Drafts and trees show their progress in place: their panel holds only an opened source.
+  const sourceOnly = drafting || treeOpen
+  const hasPanel = !showHistory && (sourceOnly ? !!openId : hasRuns || !!openId)
   const checkStart = mode === 'document' && !hasRuns
   const home = mode === 'question' && !hasRuns
   const navMode = reopened ? null : mode
@@ -161,6 +168,24 @@ export default function App() {
     }
   }
 
+  /** With SCENARIO_TREE on, the home input starts a scenario tree instead of a chat turn. */
+  const startTree = (input: TaskInput) => {
+    controller.current?.abort()
+    setShowHistory(false)
+    setOpenId(null)
+    setReopened(false)
+    setMode(input.kind)
+    const root: RootData =
+      input.kind === 'question'
+        ? { task: 'question', text: input.question }
+        : input.kind === 'brief'
+          ? { task: 'brief', text: input.brief, instruction: input.instruction }
+          : { task: 'document', text: input.file.name, instruction: input.instruction }
+    session.start(root, input.kind === 'document' ? input.file : undefined)
+  }
+
+  const submit = SCENARIO_TREE ? startTree : start
+
   const stop = () => {
     controller.current?.abort() // the API cancels the task when the stream closes
     setRuns((prev) => {
@@ -177,6 +202,7 @@ export default function App() {
   const newTask = () => {
     setShowHistory(false)
     controller.current?.abort()
+    session.reset()
     activeChatIdRef.current = null
     setActiveChatId(null)
     setRuns([])
@@ -204,6 +230,7 @@ export default function App() {
   /** Shows a stored conversation with all its turns and sources. */
   const reopen = (conv: Conversation) => {
     controller.current?.abort()
+    session.reset()
     setShowHistory(false)
     setMode(conv.kind)
     setReopened(true)
@@ -284,7 +311,7 @@ export default function App() {
     setLookupOpen(false)
   }
 
-  const screenKey = showHistory ? 'history' : `${mode}-${hasRuns ? 'task' : 'start'}`
+  const screenKey = showHistory ? 'history' : treeOpen ? 'tree' : `${mode}-${hasRuns ? 'task' : 'start'}`
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
 
@@ -332,6 +359,17 @@ export default function App() {
               onOpenPassage={openPassage}
               onNewTask={newTask}
             />
+          ) : treeOpen && session.tree ? (
+            <TreeScreen
+              session={{ ...session, tree: session.tree }}
+              lang={lang}
+              openPassageId={openId}
+              onOpenPassage={(id) => {
+                setOpenId(id)
+                setPanelOpen(true)
+              }}
+              onOpenLookup={() => setLookupOpen(true)}
+            />
           ) : drafting ? (
             <DraftWorkspace
               runs={runs}
@@ -340,7 +378,7 @@ export default function App() {
               running={running}
               draft={draft}
               setDraft={setDraft}
-              onSubmit={start}
+              onSubmit={submit}
               onStop={stop}
               onRetry={(r) => start(r.input, r.id)}
               onOpenPassage={(id) => {
@@ -353,7 +391,7 @@ export default function App() {
               lang={lang}
               draft={draft}
               setDraft={setDraft}
-              onSubmit={start}
+              onSubmit={submit}
               onChooseMode={chooseMode}
               onToggleLang={toggleLang}
               onOpenLookup={() => setLookupOpen(true)}
@@ -418,7 +456,7 @@ export default function App() {
                       <div ref={threadEndRef} />
                     </div>
                   ) : (
-                    <CheckStart lang={lang} onSubmit={start} />
+                    <CheckStart lang={lang} onSubmit={submit} />
                   )}
                 </div>
               </div>
@@ -429,7 +467,7 @@ export default function App() {
                     mode={mode}
                     lang={lang}
                     running={running}
-                    onSubmit={start}
+                    onSubmit={submit}
                     onStop={stop}
                     draft={draft}
                     setDraft={setDraft}
@@ -453,19 +491,19 @@ export default function App() {
 
         {panelOpen && hasPanel && (
           <SidePanel
-            onClose={drafting ? () => setOpenId(null) : undefined}
+            onClose={sourceOnly ? () => setOpenId(null) : undefined}
             closeLabel={t.closePanel}
             dismiss={() => setPanelOpen(false)}
             sheet={
               phone
                 ? {
-                    title: drafting || !activeRun ? t.source : t.sheetTitle,
-                    onClose: () => (drafting || !activeRun ? setOpenId(null) : setPanelOpen(false)),
+                    title: sourceOnly || !activeRun ? t.source : t.sheetTitle,
+                    onClose: () => (sourceOnly || !activeRun ? setOpenId(null) : setPanelOpen(false)),
                   }
                 : undefined
             }
           >
-            {!drafting && (
+            {!sourceOnly && (
               <Section
                 title={t.progress}
                 meta={

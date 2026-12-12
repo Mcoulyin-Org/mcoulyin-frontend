@@ -9,8 +9,9 @@ import { COPY, type Lang } from '../../i18n'
 import { detectLang } from '../../lib/lang'
 import * as T from '../../lib/tree'
 import { CitedText } from '../CitedText'
+import { ProgressSteps } from '../SidePanel'
 import { TaskError } from '../TaskError'
-import { Spinner } from '../ui'
+import { FindingTag, Spinner } from '../ui'
 
 type Focus =
   | { kind: 'question'; node: T.NodeOf<'question'>; number: number }
@@ -74,7 +75,13 @@ export function QuestionPanel({
             onOpenPassage={onOpenPassage}
           />
         ) : focus.kind === 'leaf' ? (
-          <LeafView node={focus.node} lang={lang} />
+          <LeafView
+            tree={tree}
+            node={focus.node}
+            error={errors[focus.node.id]}
+            lang={lang}
+            onRetry={onRetry}
+          />
         ) : (
           <StartView node={focus.node} lang={lang} />
         )}
@@ -266,46 +273,98 @@ function QuestionView({
   )
 }
 
-function LeafView({ node, lang }: { node: T.NodeOf<'leaf'>; lang: Lang }) {
+function LeafView({
+  tree,
+  node,
+  error,
+  lang,
+  onRetry,
+}: {
+  tree: T.Tree
+  node: T.NodeOf<'leaf'>
+  error: Error | undefined
+  lang: Lang
+  onRetry: (nodeId: string) => void
+}) {
   const t = COPY[lang]
-  const { facts } = node.data
+  const { facts, steps, result, task } = node.data
+  const findings = T.children(tree, node.id).filter((n) => n.kind === 'finding').length
+  const outcome = result?.trace.outcome
   return (
-    <div className="space-y-4">
-      <p className="flex items-center gap-2 text-small text-fg-muted">
-        {node.status === 'pending' && <Spinner />}
-        {node.status === 'ready' ? t.tree.leafReady : t.tree.leafRunning}
-      </p>
+    <div className="space-y-5">
       <div>
-        <h2 className="mb-2 text-[14px] font-semibold">{t.tree.facts}</h2>
-        {facts.length ? (
-          <dl className="space-y-2.5">
-            {facts.map((fact, i) => (
-              <div key={i} className="text-small">
-                <dt className="text-fg-muted" dir="auto">
-                  {fact.question}
-                </dt>
-                <dd className="font-medium" dir="auto">
-                  {fact.answer}
-                </dd>
-              </div>
-            ))}
-          </dl>
+        <p className="mb-2 text-caption text-fg-muted">{t.historyAnswered[task]}</p>
+        {node.status === 'error' ? (
+          <TaskError error={error ?? new Error(node.error)} lang={lang} onRetry={() => onRetry(node.id)} />
         ) : (
-          <p className="text-small text-fg-muted">{t.tree.noFacts}</p>
+          <p className="flex items-center gap-2 text-small text-fg-muted">
+            {node.status === 'pending' && <Spinner />}
+            {node.status === 'pending'
+              ? t.tree.leafRunning
+              : outcome === 'refused'
+                ? t.refusedHeader
+                : outcome === 'fallback' || outcome === 'error'
+                  ? t.fallbackHeader
+                  : task === 'document'
+                    ? t.tree.findingsCount(findings)
+                    : t.tree.leafReady}
+          </p>
         )}
       </div>
+      {steps.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-[14px] font-semibold">{t.progress}</h2>
+          <ProgressSteps steps={steps} running={node.status === 'pending'} kind={task} lang={lang} />
+        </div>
+      )}
+      {task !== 'document' && (
+        <div>
+          <h2 className="mb-2 text-[14px] font-semibold">{t.tree.facts}</h2>
+          {facts.length ? (
+            <dl className="space-y-2.5">
+              {facts.map((fact, i) => (
+                <div key={i} className="text-small">
+                  <dt className="text-fg-muted" dir="auto">
+                    {fact.question}
+                  </dt>
+                  <dd className="font-medium" dir="auto">
+                    {fact.answer}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-small text-fg-muted">{t.tree.noFacts}</p>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
 function StartView({ node, lang }: { node: T.NodeOf<'root'> | T.NodeOf<'finding'>; lang: Lang }) {
   const t = COPY[lang]
-  const text = node.kind === 'root' ? node.data.text : node.data.finding.issue
+  if (node.kind === 'finding') {
+    const { finding } = node.data
+    return (
+      <div className="space-y-2">
+        <FindingTag status={finding.status} label={t.findings[finding.status]} />
+        <h2 className="text-[15px] font-medium" dir="auto">
+          {finding.rule}
+        </h2>
+        {finding.issue && (
+          <p className="text-small" dir="auto">
+            {finding.issue}
+          </p>
+        )}
+      </div>
+    )
+  }
   return (
     <div>
       <p className="mb-2 text-caption text-fg-muted">{t.tree.situation}</p>
       <p className="text-body" dir="auto">
-        {text}
+        {node.data.text}
       </p>
     </div>
   )
