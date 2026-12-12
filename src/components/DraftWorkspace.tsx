@@ -3,7 +3,7 @@
 
 import { Copy, Download, FileText } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { DraftResult, Language, TaskInput, TaskResult, TraceStep } from '../api/types'
+import type { DraftResult, TaskInput, TaskResult, TraceStep } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { draftObligations, finalDetail, type Obligation } from '../lib/result'
 import { downloadDraftPdf } from '../lib/pdf'
@@ -259,9 +259,10 @@ function Conversation({
 }
 
 /**
- * The draft with its properties and obligations. Given `values` and `onValues` (a scenario tree's
- * draft leaf), each placeholder also gets a field: what the user types fills the text shown and
- * copied, and is never sent to the model.
+ * The draft with its properties and obligations. Each placeholder is filled where it stands in the
+ * draft (click, type): what the user types fills the text shown, copied and saved as PDF, and is
+ * never sent to the model. A scenario tree's draft leaf keeps the values (`values`, `onValues`);
+ * otherwise they last while this draft is open.
  */
 export function Editor({
   result,
@@ -281,12 +282,24 @@ export function Editor({
   const t = COPY[lang]
   const [tab, setTab] = useState<'draft' | 'obligations'>('draft')
   const [copied, setCopied] = useState(false)
+  const [local, setLocal] = useState<{ result: TaskResult; values: Record<string, string> }>({ result, values: {} })
+  const filledIn = values ?? (local.result === result ? local.values : {})
+  const setFilledIn = onValues ?? ((next: Record<string, string>) => setLocal({ result, values: next }))
   const draft = finalDetail<DraftResult>(result)
-  const document = fillPlaceholders(draft?.document ?? result.record.answer, values)
+  const raw = draft?.document ?? result.record.answer
+  const document = fillPlaceholders(raw, filledIn)
   const language = result.trace.language
   const obligations = draftObligations(result)
   const covered = obligations.filter((o) => o.status === 'covered').length
-  const placeholders = draft?.placeholders.length ?? 0
+  const placeholders = draft?.placeholders.filter((token) => !filledIn[token]?.trim()).length ?? 0
+  const draftCtx: CiteContext = {
+    ...ctx,
+    placeholders: {
+      values: filledIn,
+      onChange: (token, value) => setFilledIn({ ...filledIn, [token]: value }),
+      hint: t.fillPlaceholder,
+    },
+  }
 
   const copy = async () => {
     await navigator.clipboard.writeText(document)
@@ -365,16 +378,6 @@ export function Editor({
             </PropertyRow>
           )}
         </dl>
-        {onValues && draft && placeholders > 0 && (
-          <PlaceholderFields
-            tokens={draft.placeholders}
-            values={values}
-            onValues={onValues}
-            language={language}
-            className="mx-4 mt-2 rounded-xl border border-border bg-bg-elevated p-3.5 sm:grid-cols-2 md:mx-7"
-          />
-        )}
-
         <div className="mx-3 mt-2 mb-6 flex flex-col rounded-xl border border-border bg-bg-elevated shadow-card md:mx-7">
           <div className="flex h-[46px] shrink-0 items-center border-b border-border px-3.5">
             <div role="tablist" className="ms-auto flex gap-0.5 rounded-[9px] border border-border bg-bg-segment p-0.5">
@@ -401,7 +404,7 @@ export function Editor({
               dir={language === 'ar' ? 'rtl' : 'ltr'}
               className="law-body max-w-[720px] px-5 py-5 md:px-10 md:py-[26px]"
             >
-              <CitedMarkdown text={document} ctx={ctx} />
+              <CitedMarkdown text={raw} ctx={draftCtx} />
             </article>
           ) : (
             <div role="tabpanel" className="px-4 py-2 md:px-6">
@@ -423,41 +426,6 @@ export function Editor({
         </div>
       </div>
     </>
-  )
-}
-
-/**
- * A field per placeholder of a draft. What the user types fills the text shown, copied and saved
- * as PDF, and is never sent to the model.
- */
-export function PlaceholderFields({
-  tokens,
-  values,
-  onValues,
-  language,
-  className = '',
-}: {
-  tokens: string[]
-  values?: Record<string, string>
-  onValues: (values: Record<string, string>) => void
-  language: Language
-  className?: string
-}) {
-  return (
-    <div className={`grid gap-2.5 ${className}`}>
-      {tokens.map((token) => (
-        <label key={token} className="flex min-w-0 flex-col items-start gap-1">
-          <PlaceholderToken>{token}</PlaceholderToken>
-          <input
-            value={values?.[token] ?? ''}
-            onChange={(e) => onValues({ ...values, [token]: e.target.value })}
-            dir="auto"
-            lang={language}
-            className="h-9 w-full rounded-md border border-border bg-bg px-3 text-small outline-none focus:border-border-strong"
-          />
-        </label>
-      ))}
-    </div>
   )
 }
 

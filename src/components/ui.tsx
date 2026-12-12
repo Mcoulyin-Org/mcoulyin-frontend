@@ -164,10 +164,82 @@ export function FindingTag({ status, label }: { status: FindingStatus | 'refused
 
 const PLACEHOLDER = /(\[[^\][\n]{2,80}\])/g
 
-/** Text with its [PLACEHOLDERS] shown as tokens. */
-export function WithPlaceholders({ text }: { text: string }) {
+/** What a draft's placeholders are filled with, by token, and how to change one in place. */
+export interface PlaceholderEdit {
+  values: Record<string, string>
+  onChange: (token: string, value: string) => void
+  hint: string // "Cliquer pour compléter"
+}
+
+/** Text with its [PLACEHOLDERS] shown as tokens; given `edit`, each one is filled in place. */
+export function WithPlaceholders({ text, edit }: { text: string; edit?: PlaceholderEdit }) {
   const parts = text.split(PLACEHOLDER)
-  return <>{parts.map((part, i) => (i % 2 ? <PlaceholderToken key={i}>{part}</PlaceholderToken> : part))}</>
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 0 ? (
+          part
+        ) : edit ? (
+          <EditablePlaceholder key={i} token={part} edit={edit} />
+        ) : (
+          <PlaceholderToken key={i}>{part}</PlaceholderToken>
+        ),
+      )}
+    </>
+  )
+}
+
+/**
+ * A placeholder the user fills where it stands in the draft: a click turns it into a field the
+ * width of its text; Enter or a click elsewhere keeps the value, Escape drops the change. Once
+ * filled it reads as text, underlined so it can be changed again; emptied, the token comes back.
+ */
+function EditablePlaceholder({ token, edit }: { token: string; edit: PlaceholderEdit }) {
+  const value = edit.values[token]?.trim() ?? ''
+  const [editing, setEditing] = useState<string | null>(null)
+  const cancelled = useRef(false)
+  if (editing !== null) {
+    const done = () => {
+      if (!cancelled.current) edit.onChange(token, editing)
+      cancelled.current = false
+      setEditing(null)
+    }
+    return (
+      <input
+        autoFocus
+        value={editing}
+        size={Math.max(editing.length, token.length - 2, 4)}
+        placeholder={token.slice(1, -1)}
+        aria-label={token}
+        dir="auto"
+        onChange={(e) => setEditing(e.target.value)}
+        onBlur={done}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            cancelled.current = true
+            e.currentTarget.blur()
+          }
+        }}
+        className="mx-px inline rounded-[4px] border border-primary-border bg-bg px-1 align-baseline [font:inherit] text-fg ring-2 ring-primary-tint outline-none placeholder:text-fg-muted"
+      />
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => setEditing(value)}
+      title={edit.hint}
+      aria-label={`${token} — ${value || edit.hint}`}
+      className={`inline cursor-text rounded-[4px] text-start [font:inherit] transition-colors duration-150 ${
+        value
+          ? 'underline decoration-primary/50 decoration-dashed underline-offset-4 hover:bg-primary-tint'
+          : 'hover:ring-1 hover:ring-primary-border'
+      }`}
+    >
+      {value ? <bdi>{value}</bdi> : <PlaceholderToken>{token}</PlaceholderToken>}
+    </button>
+  )
 }
 
 /** Copy text to the clipboard with a brief confirmation state. */
