@@ -3,7 +3,7 @@
 // these actions.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { runTask } from '../api/client'
+import { ApiError, runTask } from '../api/client'
 import { nextQuestion } from '../api/interview'
 import type { Finding } from '../api/types'
 import { finalDetail, orderFindings } from './result'
@@ -70,42 +70,48 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     [commit],
   )
 
-  /** Fill pending question `id` from the interview. Several can run at once, one per branch. */
-  const fetchQuestion = useCallback(
-    (id: string) =>
-      track(id, async (signal) => {
-        const request = current.current && T.interviewRequest(current.current, id)
-        if (!request) return
-        const step = await nextQuestion(request, signal)
-        if (current.current?.nodes[id]) commit(T.resolveQuestion(current.current, id, step))
-      }),
-    [commit, track],
-  )
-
-  /**
-   * Run pending leaf `id`. Only a check runs for now: it needs no facts. Question and brief leaves
-   * wait for the `facts` and `passages` fields on /tasks (qanun-backend #134).
-   */
+  /** Run pending leaf `id`: its task with the path's facts and passages, steps streamed in. */
   const runLeaf = useCallback(
     (id: string) =>
       track(id, async (signal) => {
-        const tree = current.current
-        const leaf = tree?.nodes[id]
-        const root = tree?.nodes[tree.rootId]
-        if (leaf?.kind !== 'leaf' || root?.kind !== 'root' || leaf.data.task !== 'document' || !file.current) return
+        const input = current.current && T.leafInput(current.current, id, file.current)
+        // A reopened check has no file to run again.
+        if (!input) throw new ApiError(400, 'no document to check')
         const result = await runTask(
-          { kind: 'document', file: file.current, instruction: root.data.instruction },
+          input,
           (step) => {
             if (current.current?.nodes[id]) commit(T.addLeafStep(current.current, id, step))
           },
           signal,
         )
         if (!current.current?.nodes[id]) return
+        if (input.kind !== 'document') return commit(T.finishLeaf(current.current, id, result))
         const findings = finalDetail<{ findings: Finding[] }>(result)?.findings ?? []
         const done = T.finishLeaf(current.current, id, result)
         commit(T.addFindings(done, id, orderFindings(findings).filter((f) => f.status !== 'satisfied')))
       }),
     [commit, track],
+  )
+
+  /**
+   * Fill pending question `id` from the interview. Several can run at once, one per branch. A
+   * `ready` reply turns it into a leaf, which runs at once; a step that failed on the server's
+   * side (`unavailable`, `error`) fails here too, so it can be retried.
+   */
+  const fetchQuestion = useCallback(
+    (id: string) =>
+      track(id, async (signal) => {
+        const request = current.current && T.interviewRequest(current.current, id)
+        if (!request) return
+        const step = await nextQuestion(request, signal)
+        if (step.type === 'ready' && (step.reason === 'unavailable' || step.reason === 'error'))
+          throw new ApiError(503, `interview ${step.reason}`)
+        if (!current.current?.nodes[id]) return
+        const next = T.resolveQuestion(current.current, id, step)
+        commit(next)
+        if (next.nodes[id].kind === 'leaf') void runLeaf(id)
+      }),
+    [commit, runLeaf, track],
   )
 
   /** Add a pending leaf under `parentId`, make it active and run it. */

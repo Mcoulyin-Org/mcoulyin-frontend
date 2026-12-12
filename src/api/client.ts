@@ -24,6 +24,8 @@ export async function runTask(
     form.append('file', input.file)
     if (input.instruction) form.append('instruction', input.instruction)
     if (history.length) form.append('history', JSON.stringify(history))
+    if (input.facts?.length) form.append('facts', JSON.stringify(input.facts))
+    if (input.passages?.length) form.append('passages', JSON.stringify(input.passages))
     response = await fetch(`${API_BASE}/api/v1/tasks/document`, {
       method: 'POST',
       headers,
@@ -31,8 +33,10 @@ export async function runTask(
       signal,
     })
   } else {
-    const { kind, ...body } = input
+    const { kind, facts, passages, ...rest } = input
     void kind
+    // A scenario tree leaf sends its facts and passages; plain tasks send neither.
+    const body = { ...rest, ...(facts?.length ? { facts } : {}), ...(passages?.length ? { passages } : {}) }
     response = await fetch(`${API_BASE}/api/v1/tasks`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },

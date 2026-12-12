@@ -4,7 +4,9 @@
 
 import { API_BASE, API_KEY, INTERVIEW_MOCK } from '../config'
 import { apiError } from './client'
-import type { Citation, Finding } from './types'
+import type { Citation, Fact, Finding } from './types'
+
+export type { Fact }
 
 export type InterviewRootKind = 'question' | 'brief' | 'finding'
 
@@ -43,15 +45,16 @@ export interface InterviewQuestion {
   passages: string[]
 }
 
-/** A fact the user established, sent to /tasks as `facts` once the interview is `ready`. */
-export interface Fact {
-  question: string
-  answer: string
-}
-
 export type InterviewStep =
   | { type: 'question'; question: InterviewQuestion; passages: string[] }
-  | { type: 'ready'; facts: Fact[]; passages: string[] }
+  | { type: 'ready'; facts: Fact[]; passages: string[]; reason?: ReadyReason }
+
+/**
+ * Why the interview is `ready`. Only `settled` and `depth` are grounded results; `ungrounded` and
+ * `no_passages` mean no further question could be tied to an article; `unavailable` and `error`
+ * mean the step failed.
+ */
+export type ReadyReason = 'settled' | 'depth' | 'ungrounded' | 'no_passages' | 'unavailable' | 'error'
 
 /** The request limits the endpoint enforces (#131); the UI checks them before sending. */
 export const INTERVIEW_LIMITS = {

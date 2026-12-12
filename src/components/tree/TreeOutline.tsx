@@ -20,7 +20,7 @@ function label(node: T.TreeNode, lang: Lang): string {
   }
 }
 
-const MARK: Record<T.NodeKind, string> = { root: '', question: '', answer: '→ ', leaf: '★ ', finding: '! ' }
+const MARK: Record<T.NodeKind, string> = { root: '', question: '', answer: '→', leaf: '★', finding: '!' }
 
 export function TreeOutline({
   tree,
@@ -45,7 +45,12 @@ export function TreeOutline({
             active ? 'bg-primary-tint text-primary' : onPath.has(id) ? 'font-medium text-fg' : 'text-fg-muted'
           } ${node.status === 'error' ? 'underline decoration-dashed' : ''}`}
         >
-          <span aria-hidden>{MARK[node.kind]}</span>
+          {MARK[node.kind] && (
+            // The answer arrow mirrors in Arabic (Design.md §6).
+            <span aria-hidden className="me-1 inline-block rtl:-scale-x-100">
+              {MARK[node.kind]}
+            </span>
+          )}
           <bdi>{label(node, lang)}</bdi>
         </button>
         {T.children(tree, id).length > 0 && (

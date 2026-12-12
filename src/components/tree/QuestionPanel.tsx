@@ -8,7 +8,10 @@ import { INTERVIEW_LIMITS } from '../../api/interview'
 import { COPY, type Lang } from '../../i18n'
 import { detectLang } from '../../lib/lang'
 import * as T from '../../lib/tree'
-import { CitedText } from '../CitedText'
+import type { DraftResult } from '../../api/types'
+import { finalDetail } from '../../lib/result'
+import { CitedMarkdown, CitedText, type CiteContext } from '../CitedText'
+import { AnswerBody } from '../Results'
 import { ProgressSteps } from '../SidePanel'
 import { TaskError } from '../TaskError'
 import { FindingTag, Spinner } from '../ui'
@@ -80,7 +83,9 @@ export function QuestionPanel({
             node={focus.node}
             error={errors[focus.node.id]}
             lang={lang}
+            openPassageId={openPassageId}
             onRetry={onRetry}
+            onOpenPassage={onOpenPassage}
           />
         ) : (
           <StartView node={focus.node} lang={lang} />
@@ -278,18 +283,32 @@ function LeafView({
   node,
   error,
   lang,
+  openPassageId,
   onRetry,
+  onOpenPassage,
 }: {
   tree: T.Tree
   node: T.NodeOf<'leaf'>
   error: Error | undefined
   lang: Lang
+  openPassageId: string | null
   onRetry: (nodeId: string) => void
+  onOpenPassage: (passageId: string) => void
 }) {
   const t = COPY[lang]
-  const { facts, steps, result, task } = node.data
+  const { facts, steps, result, task, reason } = node.data
   const findings = T.children(tree, node.id).filter((n) => n.kind === 'finding').length
   const outcome = result?.trace.outcome
+  const ctx: CiteContext | null = result && {
+    citations: result.record.citations,
+    passages: result.record.passages,
+    numbering: new Map(),
+    activeId: openPassageId,
+    onOpen: (source) => source.passageId && onOpenPassage(source.passageId),
+    label: t.source,
+    language: result.trace.language,
+  }
+  const draft = result && task === 'brief' ? finalDetail<DraftResult>(result)?.document : null
   return (
     <div className="space-y-5">
       <div>
@@ -307,14 +326,26 @@ function LeafView({
                   ? t.fallbackHeader
                   : task === 'document'
                     ? t.tree.findingsCount(findings)
-                    : t.tree.leafReady}
+                    : t.grounded(new Set(result?.record.citations.map((c) => `${c.text}|${c.article}`)).size)}
           </p>
         )}
+        {(reason === 'ungrounded' || reason === 'no_passages') && (
+          <p className="mt-2 text-caption text-fg-muted">{t.tree.ungrounded}</p>
+        )}
       </div>
-      {steps.length > 0 && (
-        <div>
-          <h2 className="mb-2 text-[14px] font-semibold">{t.progress}</h2>
-          <ProgressSteps steps={steps} running={node.status === 'pending'} kind={task} lang={lang} />
+      {result && ctx && task !== 'document' && (
+        <div className="text-body">
+          {outcome !== 'answered' ? (
+            <p lang={result.trace.language} dir="auto">
+              {result.record.answer}
+            </p>
+          ) : draft ? (
+            <div className="font-law" lang={result.trace.language} dir="auto">
+              <CitedMarkdown text={draft} ctx={ctx} />
+            </div>
+          ) : (
+            <AnswerBody result={result} ctx={ctx} />
+          )}
         </div>
       )}
       {task !== 'document' && (
@@ -336,6 +367,12 @@ function LeafView({
           ) : (
             <p className="text-small text-fg-muted">{t.tree.noFacts}</p>
           )}
+        </div>
+      )}
+      {steps.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-[14px] font-semibold">{t.progress}</h2>
+          <ProgressSteps steps={steps} running={node.status === 'pending'} kind={task} lang={lang} />
         </div>
       )}
     </div>

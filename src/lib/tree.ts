@@ -15,8 +15,9 @@ import type {
   InterviewRequest,
   InterviewRoot,
   InterviewStep,
+  ReadyReason,
 } from '../api/interview'
-import type { Finding, TaskKind, TaskResult, TraceStep } from '../api/types'
+import type { Finding, TaskInput, TaskKind, TaskResult, TraceStep } from '../api/types'
 
 export type NodeKind = 'root' | 'question' | 'answer' | 'leaf' | 'finding'
 export type NodeStatus = 'pending' | 'ready' | 'error'
@@ -41,6 +42,7 @@ export interface LeafData {
   facts: Fact[]
   steps: TraceStep[] // streamed while the task runs
   result: TaskResult | null // record + trace, unchanged, so citations and panels work as-is
+  reason?: ReadyReason // why the interview stopped, when it did (absent for "Answer now")
 }
 
 export interface FindingData {
@@ -201,6 +203,36 @@ export function interviewRequest(tree: Tree, nodeId: string): InterviewRequest |
   return { root, path: pathTo(tree, nodeId), passages: tree.passages }
 }
 
+/** Most facts a task takes (TaskRequest.facts in the back-end), each text at most 500 characters. */
+const MAX_FACTS = 12
+const MAX_FACT_CHARS = 500
+
+/**
+ * The task leaf `leafId` runs: the interview's own question or brief, with the path's facts and
+ * the passages its questions cited first, then the tree's, so the agent doesn't search again. A
+ * check needs its file; without one (a reopened tree) there is no task to run.
+ */
+export function leafInput(tree: Tree, leafId: string, file?: File | null): TaskInput | null {
+  const leaf = mustKind(tree, leafId, 'leaf')
+  const start = interviewStart(tree, leafId)
+  const facts = leaf.data.facts
+    .filter((f) => f.answer.trim())
+    .slice(0, MAX_FACTS)
+    .map((f) => ({ question: f.question.slice(0, MAX_FACT_CHARS), answer: f.answer.slice(0, MAX_FACT_CHARS) }))
+  const cited = lineage(tree, leafId).flatMap((n) => (n.kind === 'question' && n.data ? n.data.passages : []))
+  const passages = mergePassages(cited, tree.passages)
+  if (start.kind === 'finding') {
+    const { finding } = start.data
+    return { kind: 'question', question: finding.issue || finding.rule, facts, passages }
+  }
+  const { task, text, instruction } = start.data
+  if (leaf.data.task === 'document') {
+    return file ? { kind: 'document', file, instruction, facts, passages } : null
+  }
+  if (task === 'brief') return { kind: 'brief', brief: text, instruction, facts, passages }
+  return { kind: 'question', question: text, facts, passages }
+}
+
 /** How many scenarios the tree holds: the ends of its branches (a check report counts once). */
 export function scenarioCount(tree: Tree): number {
   const nodes = Object.values(tree.nodes)
@@ -264,7 +296,7 @@ export function resolveQuestion(tree: Tree, id: string, step: InterviewStep): Tr
     parentId: node.parentId,
     kind: 'leaf',
     status: 'pending',
-    data: { task: leafTaskFor(tree, id), facts: step.facts, steps: [], result: null },
+    data: { task: leafTaskFor(tree, id), facts: step.facts ?? [], steps: [], result: null, reason: step.reason },
   })
 }
 
