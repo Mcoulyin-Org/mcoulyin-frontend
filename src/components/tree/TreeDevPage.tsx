@@ -66,6 +66,7 @@ export default function TreeDevPage() {
             onRetry={session.retry}
             onAct={session.act}
             onOpenPassage={setOpenPassage}
+            onValues={session.setValues}
           />
         </div>
       ) : (

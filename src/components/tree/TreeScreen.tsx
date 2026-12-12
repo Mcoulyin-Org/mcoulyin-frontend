@@ -140,6 +140,7 @@ export function TreeScreen({
           onAct={session.act}
           onOpenPassage={onOpenPassage}
           onOpenDraft={setDraftId}
+          onValues={session.setValues}
         />
       </div>
     </main>
