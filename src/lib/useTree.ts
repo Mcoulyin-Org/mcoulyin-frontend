@@ -5,9 +5,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, runTask } from '../api/client'
 import { nextQuestion } from '../api/interview'
-import type { Finding } from '../api/types'
+import type { Fact, Finding, TaskKind } from '../api/types'
 import { finalDetail, orderFindings } from './result'
 import * as T from './tree'
+
+/**
+ * What a leaf or finding leads to. `prompt` is the brief, question or check instruction the new
+ * leaf runs with, written by the caller in the user's language.
+ */
+export type LeafAction =
+  | { kind: 'draft'; prompt: string } // answer leaf → draft for this scenario
+  | { kind: 'check'; prompt: string; file: File } // answer leaf → check a document against it
+  | { kind: 'ask' } // finding → an interview about it
+  | { kind: 'fix'; prompt: string } // finding → a draft of the corrected clause
 
 export interface TreeSession {
   tree: T.Tree | null
@@ -19,6 +29,8 @@ export interface TreeSession {
   load: (tree: T.Tree) => void
   answer: (questionId: string, input: T.AnswerInput) => void
   answerNow: (questionId: string) => void
+  /** An action on a leaf or a finding (LeafActions): a new leaf or interview on the same branch. */
+  act: (nodeId: string, action: LeafAction) => void
   retry: (nodeId: string) => void
   select: (nodeId: string) => void
   reset: () => void
@@ -37,7 +49,8 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
   // The tree as of the last change, for async steps that must build on the latest state.
   const current = useRef<T.Tree | null>(initial)
   const calls = useRef(new Map<string, AbortController>())
-  const file = useRef<File | null>(null)
+  // Check leaves' files, by leaf id. They stay in memory, never in the tree or the history.
+  const files = useRef(new Map<string, File>())
 
   const commit = useCallback((next: T.Tree | null) => {
     current.current = next
@@ -74,7 +87,7 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
   const runLeaf = useCallback(
     (id: string) =>
       track(id, async (signal) => {
-        const input = current.current && T.leafInput(current.current, id, file.current)
+        const input = current.current && T.leafInput(current.current, id, files.current.get(id))
         // A reopened check has no file to run again.
         if (!input) throw new ApiError(400, 'no document to check')
         const result = await runTask(
@@ -116,8 +129,14 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
 
   /** Add a pending leaf under `parentId`, make it active and run it. */
   const leafUnder = useCallback(
-    (base: T.Tree, parentId: string) => {
-      const { tree, id } = T.addLeaf(base, parentId, T.leafTaskFor(base, parentId))
+    (
+      base: T.Tree,
+      parentId: string,
+      task: TaskKind = T.leafTaskFor(base, parentId),
+      options: { prompt?: string; file?: File; facts?: Fact[] } = {},
+    ) => {
+      const { tree, id } = T.addLeaf(base, parentId, task, { prompt: options.prompt, facts: options.facts })
+      if (options.file) files.current.set(id, options.file)
       commit(tree)
       void runLeaf(id)
     },
@@ -139,10 +158,10 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     (root: T.RootData, attached?: File) => {
       abortAll()
       setErrors({})
-      file.current = attached ?? null
+      files.current.clear()
       const tree = T.createTree(root)
       // A check has no interview of its own: its report is the first leaf.
-      if (root.task === 'document') leafUnder(tree, tree.rootId)
+      if (root.task === 'document') leafUnder(tree, tree.rootId, 'document', { file: attached })
       else askUnder(tree, tree.rootId)
     },
     [abortAll, askUnder, leafUnder],
@@ -152,7 +171,7 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     (saved: T.Tree) => {
       abortAll()
       setErrors({})
-      file.current = null
+      files.current.clear()
       commit(saved)
     },
     [abortAll, commit],
@@ -177,6 +196,29 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     [leafUnder],
   )
 
+  const act = useCallback(
+    (nodeId: string, action: LeafAction) => {
+      const base = current.current
+      if (!base?.nodes[nodeId]) return
+      if (action.kind === 'ask') {
+        // A finding asked about before reopens its interview.
+        const asked = T.children(base, nodeId).find((n) => n.kind === 'question')
+        if (asked) commit(T.setActive(base, asked.id))
+        else askUnder(base, nodeId)
+      } else if (action.kind === 'check') {
+        leafUnder(base, nodeId, 'document', { prompt: action.prompt, file: action.file })
+      } else if (action.kind === 'fix') {
+        // The clause is fixed for the scenario its check ran in: keep that check's facts.
+        const parent = base.nodes[base.nodes[nodeId].parentId ?? '']
+        const facts = parent?.kind === 'leaf' ? parent.data.facts : undefined
+        leafUnder(base, nodeId, 'brief', { prompt: action.prompt, facts })
+      } else {
+        leafUnder(base, nodeId, 'brief', { prompt: action.prompt })
+      }
+    },
+    [askUnder, commit, leafUnder],
+  )
+
   const retry = useCallback(
     (nodeId: string) => {
       const node = current.current?.nodes[nodeId]
@@ -198,9 +240,9 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
   const reset = useCallback(() => {
     abortAll()
     setErrors({})
-    file.current = null
+    files.current.clear()
     commit(null)
   }, [abortAll, commit])
 
-  return { tree, errors, start, load, answer, answerNow, retry, select, reset }
+  return { tree, errors, start, load, answer, answerNow, act, retry, select, reset }
 }

@@ -225,6 +225,28 @@ const fr = {
     leafRunning: 'Réponse en cours pour ce scénario…',
     leafReady: 'Réponse prête pour ce scénario.',
     canvas: 'Arbre des scénarios',
+    next: 'Pour aller plus loin',
+    draftScenario: 'Rédiger pour ce scénario',
+    draftScenarioHint: 'Un document qui tient compte des faits établis.',
+    checkScenario: 'Vérifier un document pour ce scénario',
+    checkScenarioHint: 'PDF, Word ou texte, 20 Mo max.',
+    askAbout: 'Poser des questions sur ce point',
+    fixClause: { contradicted: 'Corriger cette clause', missing: 'Rédiger la clause manquante' } as Record<
+      'contradicted' | 'missing',
+      string
+    >,
+    draftPrompt: (situation: string) => `Rédigez le document adapté à cette situation : ${situation}`,
+    checkPrompt: (situation: string) => `Vérifiez ce document au regard de cette situation : ${situation}`,
+    fixPrompt: (f: { missing: boolean; title?: string; rule: string; fix?: string; quote?: string }) =>
+      [
+        f.missing
+          ? `Rédigez la clause manquante qui respecte cette règle : ${f.rule}`
+          : `Rédigez une nouvelle version de la clause${f.title ? ` « ${f.title} »` : ''} qui respecte cette règle : ${f.rule}`,
+        f.fix && `Correction attendue : ${f.fix}`,
+        f.quote && `Texte actuel : « ${f.quote} »`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
     ungrounded: 'Aucun article du recueil ne permettait de préciser davantage la situation : la réponse se fonde sur les faits déjà donnés.',
     scenarios: (n: number) => `${n} scénario${n > 1 ? 's' : ''}`,
     findingsCount: (n: number) =>
@@ -451,6 +473,25 @@ const ar: Copy = {
     leafRunning: 'جارٍ إعداد الإجابة لهذا السيناريو…',
     leafReady: 'الإجابة جاهزة لهذا السيناريو.',
     canvas: 'شجرة السيناريوهات',
+    next: 'للمتابعة',
+    draftScenario: 'صياغة وثيقة لهذا السيناريو',
+    draftScenarioHint: 'وثيقة تراعي الوقائع الثابتة.',
+    checkScenario: 'التحقق من وثيقة لهذا السيناريو',
+    checkScenarioHint: 'PDF أو Word أو نص، 20 ميغابايت كحد أقصى.',
+    askAbout: 'طرح أسئلة حول هذه النقطة',
+    fixClause: { contradicted: 'تصحيح هذا البند', missing: 'صياغة البند الناقص' },
+    draftPrompt: (situation: string) => `حرّر الوثيقة المناسبة لهذه الوضعية: ${situation}`,
+    checkPrompt: (situation: string) => `تحقّق من هذه الوثيقة في ضوء هذه الوضعية: ${situation}`,
+    fixPrompt: (f: { missing: boolean; title?: string; rule: string; fix?: string; quote?: string }) =>
+      [
+        f.missing
+          ? `حرّر البند الناقص بما يحترم هذه القاعدة: ${f.rule}`
+          : `حرّر صيغة جديدة للبند${f.title ? ` «${f.title}»` : ''} بما يحترم هذه القاعدة: ${f.rule}`,
+        f.fix && `التصحيح المطلوب: ${f.fix}`,
+        f.quote && `النص الحالي: «${f.quote}»`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
     ungrounded: 'لا توجد مادة في المجموع تسمح بتدقيق الوضعية أكثر: تستند الإجابة إلى الوقائع المقدَّمة.',
     scenarios: (n: number) => arPlural(n, 'سيناريو واحد', 'سيناريوهان', 'سيناريوهات', 'سيناريو'),
     findingsCount: (n: number) =>

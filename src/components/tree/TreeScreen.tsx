@@ -52,6 +52,7 @@ export function TreeScreen({
           onAnswer={session.answer}
           onAnswerNow={session.answerNow}
           onRetry={session.retry}
+          onAct={session.act}
           onOpenPassage={onOpenPassage}
         />
       </div>

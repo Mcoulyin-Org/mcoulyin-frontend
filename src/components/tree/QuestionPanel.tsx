@@ -12,6 +12,8 @@ import type { DraftResult } from '../../api/types'
 import { finalDetail } from '../../lib/result'
 import { CitedMarkdown, CitedText, type CiteContext } from '../CitedText'
 import { AnswerBody } from '../Results'
+import type { LeafAction } from '../../lib/useTree'
+import { LeafActions } from './LeafActions'
 import { ProgressSteps } from '../SidePanel'
 import { TaskError } from '../TaskError'
 import { FindingTag, Spinner } from '../ui'
@@ -45,6 +47,7 @@ export function QuestionPanel({
   onAnswerNow,
   onRetry,
   onOpenPassage,
+  onAct,
 }: {
   tree: T.Tree
   errors: Record<string, Error>
@@ -54,6 +57,7 @@ export function QuestionPanel({
   onAnswerNow: (questionId: string) => void
   onRetry: (nodeId: string) => void
   onOpenPassage: (passageId: string) => void
+  onAct: (nodeId: string, action: LeafAction) => void
 }) {
   const t = COPY[lang]
   const focus = focusOf(tree)
@@ -89,6 +93,11 @@ export function QuestionPanel({
           />
         ) : (
           <StartView node={focus.node} lang={lang} />
+        )}
+        {focus.kind !== 'question' && (
+          <div className="mt-5">
+            <LeafActions key={focus.node.id} tree={tree} nodeId={focus.node.id} lang={lang} onAct={onAct} />
+          </div>
         )}
       </div>
     </aside>

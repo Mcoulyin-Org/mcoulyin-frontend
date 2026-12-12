@@ -43,6 +43,9 @@ export interface LeafData {
   steps: TraceStep[] // streamed while the task runs
   result: TaskResult | null // record + trace, unchanged, so citations and panels work as-is
   reason?: ReadyReason // why the interview stopped, when it did (absent for "Answer now")
+  // The brief, question or check instruction of a leaf an action made (LeafActions); absent, the
+  // leaf runs the interview's own question or brief.
+  prompt?: string
 }
 
 export interface FindingData {
@@ -179,6 +182,12 @@ export function leafTaskFor(tree: Tree, nodeId: string): TaskKind {
   return start.kind === 'root' ? start.data.task : 'question'
 }
 
+/** The situation `nodeId` belongs to: its interview's question or brief, or its finding's issue. */
+export function situationOf(tree: Tree, nodeId: string): string {
+  const start = interviewStart(tree, nodeId)
+  return start.kind === 'finding' ? start.data.finding.issue || start.data.finding.rule : start.data.text
+}
+
 /** True when a question asked under `nodeId` would be within MAX_DEPTH. */
 export function canAsk(tree: Tree, nodeId: string): boolean {
   return pathTo(tree, nodeId).length < MAX_DEPTH
@@ -208,29 +217,38 @@ const MAX_FACTS = 12
 const MAX_FACT_CHARS = 500
 
 /**
- * The task leaf `leafId` runs: the interview's own question or brief, with the path's facts and
- * the passages its questions cited first, then the tree's, so the agent doesn't search again. A
- * check needs its file; without one (a reopened tree) there is no task to run.
+ * The task leaf `leafId` runs: its own prompt when an action made it, else the interview's own
+ * question or brief; with the path's facts, and the passages its questions and findings cited
+ * first, then the tree's, so the agent doesn't search again. A check needs its file; without one
+ * (a reopened tree) there is no task to run.
  */
 export function leafInput(tree: Tree, leafId: string, file?: File | null): TaskInput | null {
   const leaf = mustKind(tree, leafId, 'leaf')
+  const { task, prompt } = leaf.data
   const start = interviewStart(tree, leafId)
+  const own = start.kind === 'root' ? start.data : null
   const facts = leaf.data.facts
     .filter((f) => f.answer.trim())
     .slice(0, MAX_FACTS)
     .map((f) => ({ question: f.question.slice(0, MAX_FACT_CHARS), answer: f.answer.slice(0, MAX_FACT_CHARS) }))
-  const cited = lineage(tree, leafId).flatMap((n) => (n.kind === 'question' && n.data ? n.data.passages : []))
+  const cited = lineage(tree, leafId)
+    .reverse()
+    .flatMap((n) =>
+      n.kind === 'question' && n.data ? n.data.passages : n.kind === 'finding' ? n.data.finding.passages : [],
+    )
   const passages = mergePassages(cited, tree.passages)
-  if (start.kind === 'finding') {
-    const { finding } = start.data
-    return { kind: 'question', question: finding.issue || finding.rule, facts, passages }
+  if (task === 'document') {
+    if (!file) return null
+    return { kind: 'document', file, instruction: prompt ?? own?.instruction, facts, passages }
   }
-  const { task, text, instruction } = start.data
-  if (leaf.data.task === 'document') {
-    return file ? { kind: 'document', file, instruction, facts, passages } : null
+  if (task === 'brief') {
+    const brief = prompt ?? (own?.task === 'brief' ? own.text : null)
+    if (!brief) return null
+    return { kind: 'brief', brief, instruction: prompt ? undefined : own?.instruction, facts, passages }
   }
-  if (task === 'brief') return { kind: 'brief', brief: text, instruction, facts, passages }
-  return { kind: 'question', question: text, facts, passages }
+  const question =
+    prompt ?? (start.kind === 'finding' ? start.data.finding.issue || start.data.finding.rule : start.data.text)
+  return { kind: 'question', question, facts, passages }
 }
 
 /** How many scenarios the tree holds: the ends of its branches (a check report counts once). */
@@ -345,11 +363,11 @@ export function addLeaf(
   tree: Tree,
   parentId: string,
   task: TaskKind,
-  facts: Fact[] = factsTo(tree, parentId),
+  { facts = factsTo(tree, parentId), prompt }: { facts?: Fact[]; prompt?: string } = {},
 ): { tree: Tree; id: string } {
   must(tree, parentId)
   const id = makeId('leaf')
-  const data: LeafData = { task, facts, steps: [], result: null }
+  const data: LeafData = { task, facts, steps: [], result: null, ...(prompt ? { prompt } : {}) }
   return { tree: put(tree, { id, parentId, kind: 'leaf', status: 'pending', data }, true), id }
 }
 
