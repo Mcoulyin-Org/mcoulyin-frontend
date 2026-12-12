@@ -66,7 +66,7 @@ export function QuestionPanel({
   return (
     <aside
       aria-label={t.tree.panel}
-      className="flex min-h-0 w-full flex-col border-border bg-bg-subtle md:w-[360px] md:shrink-0 md:border-s"
+      className="flex min-h-0 w-full shrink-0 flex-col border-border bg-bg-subtle md:w-[360px] md:border-s"
     >
       <div className="flex-1 overflow-y-auto p-5" aria-live="polite">
         {focus.kind === 'question' ? (

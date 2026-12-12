@@ -252,6 +252,7 @@ const fr = {
         .join('\n'),
     ungrounded: 'Aucun article du recueil ne permettait de préciser davantage la situation : la réponse se fonde sur les faits déjà donnés.',
     scenarios: (n: number) => `${n} scénario${n > 1 ? 's' : ''}`,
+    questionsCount: (n: number) => `${n} question${n > 1 ? 's' : ''}`,
     findingsCount: (n: number) =>
       n ? `${n} point${n > 1 ? 's' : ''} à revoir dans le document.` : 'Aucun écart trouvé.',
     question: 'Question',
@@ -528,6 +529,7 @@ const ar: Copy = {
         .join('\n'),
     ungrounded: 'لا توجد مادة في المجموع تسمح بتدقيق الوضعية أكثر: تستند الإجابة إلى الوقائع المقدَّمة.',
     scenarios: (n: number) => arPlural(n, 'سيناريو واحد', 'سيناريوهان', 'سيناريوهات', 'سيناريو'),
+    questionsCount: (n: number) => arPlural(n, 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالاً'),
     findingsCount: (n: number) =>
       n ? `${arPlural(n, 'نقطة واحدة', 'نقطتان', 'نقاط', 'نقطة')} للمراجعة في الوثيقة.` : 'لم يُعثر على أي مخالفة.',
     question: 'سؤال',

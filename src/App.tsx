@@ -1,7 +1,7 @@
 // The app shell (Design.md §7.1): rail · main (home, header, thread, composer) · side panel.
 
 import { Check, ChevronRight, FileCheck, PanelRight, Search } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { runTask } from './api/client'
 import { type DraftResult, type Finding, type TaskInput, type TaskResult, type TraceStep } from './api/types'
 import type { CiteContext } from './components/CitedText'
@@ -16,7 +16,6 @@ import { TaskError } from './components/TaskError'
 import { LookupDialog } from './components/LookupDialog'
 import { Splash } from './components/Splash'
 import { HistoryDrawer, MobileHeader, MobileNav, Sidebar } from './components/Chrome'
-import { TreeScreen } from './components/tree/TreeScreen'
 import { CopyButton, FindingTag, Logo, Spinner, UserMessageBubble } from './components/ui'
 import { APP_NAME, SCENARIO_TREE } from './config'
 import { COPY, type Lang, type Mode } from './i18n'
@@ -38,6 +37,9 @@ import { useSidebarOpen } from './lib/sidebar'
 import { useTheme } from './lib/theme'
 import type { RootData } from './lib/tree'
 import { useTreeSession } from './lib/useTree'
+
+// The tree screen brings React Flow: load it only when a tree opens.
+const TreeScreen = lazy(() => import('./components/tree/TreeScreen').then((m) => ({ default: m.TreeScreen })))
 
 interface Run {
   id: string
@@ -94,6 +96,11 @@ export default function App() {
   const phone = useIsPhone()
   const t = COPY[lang]
   const session = useTreeSession()
+  // Stable, so the tree canvas doesn't lay itself out again on every render of the app.
+  const openTreePassage = useCallback((id: string) => {
+    setOpenId(id)
+    setPanelOpen(true)
+  }, [])
   // A tree opens from the home input only with SCENARIO_TREE on, but a saved one always reopens.
   const treeOpen = !!session.tree
 
@@ -389,16 +396,15 @@ export default function App() {
               onNewTask={newTask}
             />
           ) : treeOpen && session.tree ? (
-            <TreeScreen
-              session={{ ...session, tree: session.tree }}
-              lang={lang}
-              openPassageId={openId}
-              onOpenPassage={(id) => {
-                setOpenId(id)
-                setPanelOpen(true)
-              }}
-              onOpenLookup={() => setLookupOpen(true)}
-            />
+            <Suspense fallback={<div className="bg-grid flex-1" />}>
+              <TreeScreen
+                session={{ ...session, tree: session.tree }}
+                lang={lang}
+                openPassageId={openId}
+                onOpenPassage={openTreePassage}
+                onOpenLookup={() => setLookupOpen(true)}
+              />
+            </Suspense>
           ) : drafting ? (
             <DraftWorkspace
               runs={runs}

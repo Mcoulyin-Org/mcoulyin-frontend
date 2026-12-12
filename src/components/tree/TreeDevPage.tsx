@@ -1,5 +1,5 @@
-// Development only (`npm run dev`, then /?tree): the question panel on its own, beside a plain
-// outline of the tree that stands in for the canvas until it lands. Run with VITE_INTERVIEW_MOCK=1
+// Development only (`npm run dev`, then /?tree): the question panel beside the tree canvas, on the
+// demo tree, without the rest of the app. Run with VITE_INTERVIEW_MOCK=1
 // to answer from the fictional demo script without the back-end. Not shipped: main.tsx loads it
 // only in dev, so its labels are not in i18n.
 
@@ -10,7 +10,7 @@ import { INTERVIEW_MOCK } from '../../config'
 import { useTheme } from '../../lib/theme'
 import { useTreeSession } from '../../lib/useTree'
 import { QuestionPanel } from './QuestionPanel'
-import { TreeOutline } from './TreeOutline'
+import { TreeCanvas } from './TreeCanvas'
 
 export default function TreeDevPage() {
   const [lang, setLang] = useState<Lang>('fr')
@@ -48,10 +48,10 @@ export default function TreeDevPage() {
       </header>
       {tree ? (
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <main className="min-h-0 flex-1 overflow-auto p-5">
-            <TreeOutline tree={tree} lang={lang} onSelect={session.select} />
+          <main className="relative flex min-h-0 flex-1 flex-col">
+            <TreeCanvas tree={tree} language={lang} onSelectNode={session.select} />
             {openPassage && (
-              <p className="mt-6 text-caption text-fg-muted">
+              <p className="absolute end-4 top-4 text-caption text-fg-muted">
                 Opened passage: <code className="font-mono">{openPassage}</code>
               </p>
             )}
