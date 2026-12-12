@@ -7,6 +7,8 @@ import { COPY } from '../../i18n'
 import type { Source } from '../../lib/citations'
 import { factsTo, leaves, type NodeOf, type Tree } from '../../lib/tree'
 import { FindingTag } from '../ui'
+import { AnswerBody } from '../Results'
+import { resultCiteContext } from './nodes/nodeHelpers'
 import { NodeCitationChips } from './nodes/shared'
 
 export interface CompareViewProps {
@@ -95,11 +97,11 @@ export function CompareView({
                   }`}
                 >
                   {/* Card header */}
-                  <div className="flex items-center gap-2 rounded-t-[15px] border-b border-border bg-primary-tint/50 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2 rounded-t-[15px] border-b border-border bg-primary-tint/50 px-4 py-3">
                     <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary-bg text-on-primary">
                       <Star size={11} className="fill-current" aria-hidden />
                     </span>
-                    <h3 className="text-small font-semibold text-primary">
+                    <h3 className="text-small font-semibold whitespace-nowrap text-primary">
                       {t.tree.scenarioLabel(idx + 1)}
                     </h3>
                     {record.refused && (
@@ -109,7 +111,7 @@ export function CompareView({
                       <button
                         type="button"
                         onClick={() => onSelectLeaf(leaf.id)}
-                        className="ms-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary-tint"
+                        className="ms-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-caption font-medium whitespace-nowrap text-primary transition-colors hover:bg-primary-tint"
                       >
                         <span>{t.tree.openScenario}</span>
                         <ArrowUpRight size={13} aria-hidden />
@@ -146,11 +148,17 @@ export function CompareView({
                   {/* Outcome */}
                   <div className="flex-1 px-4 py-3.5">
                     <h4 className="mb-1.5 text-caption font-semibold text-fg-muted">
-                      {t.tree.outcomeHeading}
+                      {leaf.data.task === 'brief'
+                        ? t.tree.draftResult
+                        : leaf.data.task === 'document'
+                          ? t.tree.checkResult
+                          : t.tree.outcomeHeading}
                     </h4>
-                    <p className="text-small text-fg">
-                      <bdi>{record.answer}</bdi>
-                    </p>
+                    <AnswerBody
+                      result={leaf.data.result!}
+                      size="sm"
+                      ctx={resultCiteContext(leaf.data.result!, t.source, activeSourceId, onOpenSource)}
+                    />
                   </div>
 
                   {/* Citations */}

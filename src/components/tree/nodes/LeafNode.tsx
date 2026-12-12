@@ -4,6 +4,7 @@
 import type { Node, NodeProps } from '@xyflow/react'
 import { AlertCircle, Check, FileCheck2, FilePenLine, Star } from 'lucide-react'
 import { COPY } from '../../../i18n'
+import { markdownPreview } from '../../../lib/markdown'
 import type { NodeOf } from '../../../lib/tree'
 import { FindingTag, Spinner } from '../../ui'
 import { dimClass, type FlowNodeData } from './nodeHelpers'
@@ -94,7 +95,7 @@ export function LeafNode({ data }: NodeProps<LeafFlowNode>) {
         ) : record ? (
           <>
             <p className="line-clamp-4 text-small text-fg">
-              <bdi>{record.answer}</bdi>
+              <bdi>{markdownPreview(record.answer)}</bdi>
             </p>
             <NodeCitationChips
               citations={record.citations}

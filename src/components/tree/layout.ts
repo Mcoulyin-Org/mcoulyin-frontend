@@ -40,6 +40,8 @@ export function layoutTree(
   tree: Tree,
   language: Language,
   callbacks: TreeNodeCallbacks,
+  /** Sizes React Flow measured, by node id: they replace the estimates once known. */
+  measured: Record<string, NodeDimensions> = {},
 ): LayoutResult {
   const graph = new dagre.graphlib.Graph()
   graph.setDefaultEdgeLabel(() => ({}))
@@ -55,7 +57,7 @@ export function layoutTree(
   const dims = new Map<string, NodeDimensions>()
 
   for (const node of allNodes) {
-    const size = estimateDimensions(node)
+    const size = measured[node.id] ?? estimateDimensions(node)
     dims.set(node.id, size)
     graph.setNode(node.id, { width: size.width, height: size.height })
   }

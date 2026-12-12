@@ -41,7 +41,7 @@ export function QuestionNode({ data }: NodeProps<QuestionFlowNode>) {
       >
         <div
           className={`qanun-question-card p-3.5 text-start ${
-            isActive ? 'bg-primary-tint/40 bg-bg-elevated' : 'bg-bg-elevated'
+            'bg-bg-elevated'
           }`}
         >
           <div className="mb-1.5 flex items-center gap-1.5 text-caption font-semibold text-fg-muted">

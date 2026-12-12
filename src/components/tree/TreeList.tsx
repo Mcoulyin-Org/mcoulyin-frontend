@@ -14,12 +14,14 @@ import {
   Scale,
   Star,
 } from 'lucide-react'
-import { type ReactNode, useMemo } from 'react'
+import { type KeyboardEvent, type ReactNode, useMemo } from 'react'
 import type { Language } from '../../api/types'
 import { COPY } from '../../i18n'
 import type { Source } from '../../lib/citations'
 import { activePath, children, leaves, type NodeOf, type Tree, type TreeNode } from '../../lib/tree'
 import { FindingTag, Spinner } from '../ui'
+import { AnswerBody } from '../Results'
+import { resultCiteContext } from './nodes/nodeHelpers'
 import { NodeCitationChips } from './nodes/shared'
 
 export interface TreeListProps {
@@ -33,6 +35,13 @@ export interface TreeListProps {
   renderLeafActions?: (node: NodeOf<'leaf'>) => ReactNode
   renderFindingActions?: (node: NodeOf<'finding'>) => ReactNode
   className?: string
+}
+
+/** Enter or Space on a card that acts as a button, like a native button. */
+function onKeyActivate(e: KeyboardEvent, act: () => void) {
+  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+  e.preventDefault()
+  act()
 }
 
 /**
@@ -277,7 +286,10 @@ export function TreeList({
             return (
               <li key={node.id} className="space-y-2.5">
                 <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelectNode?.(node.id)}
+                  onKeyDown={(e) => onKeyActivate(e, () => onSelectNode?.(node.id))}
                   className={`rounded-2xl border bg-bg-elevated text-start shadow-card transition-colors ${
                     isActive
                       ? 'border-primary ring-2 ring-primary/20'
@@ -313,9 +325,11 @@ export function TreeList({
                       <p className="text-small text-danger">{node.error ?? t.tree.errorNode}</p>
                     ) : record ? (
                       <>
-                        <p className="text-body text-fg">
-                          <bdi>{record.answer}</bdi>
-                        </p>
+                        <AnswerBody
+                          result={node.data.result!}
+                          size="sm"
+                          ctx={resultCiteContext(node.data.result!, t.source, activeSourceId, onOpenSource)}
+                        />
                         <NodeCitationChips
                           citations={record.citations}
                           passages={record.passages}
@@ -346,7 +360,10 @@ export function TreeList({
                       return (
                         <li
                           key={fNode.id}
+                          role="button"
+                          tabIndex={0}
                           onClick={() => onSelectNode?.(fNode.id)}
+                          onKeyDown={(e) => onKeyActivate(e, () => onSelectNode?.(fNode.id))}
                           className={`rounded-xl border bg-bg-elevated p-3.5 text-start shadow-card ${
                             f.status === 'missing' ? 'border-dashed border-missing' : 'border-border'
                           }`}

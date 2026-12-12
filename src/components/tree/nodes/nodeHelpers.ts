@@ -2,7 +2,8 @@
 
 import { Position } from '@xyflow/react'
 import type { ReactNode } from 'react'
-import type { Citation, Language } from '../../../api/types'
+import type { Citation, Language, TaskResult } from '../../../api/types'
+import type { CiteContext } from '../../CitedText'
 import { passageFor, type Source } from '../../../lib/citations'
 import type { NodeOf, TreeNode } from '../../../lib/tree'
 
@@ -42,4 +43,22 @@ export function buildSources(citations: Citation[], passages: string[]): Source[
 
 export function dimClass(isDimmed: boolean): string {
   return isDimmed ? 'opacity-45 hover:opacity-90 transition-opacity duration-200' : 'opacity-100'
+}
+
+/** What AnswerBody needs to turn a result's inline references into chips. */
+export function resultCiteContext(
+  result: TaskResult,
+  label: string,
+  activeSourceId?: string | null,
+  onOpenSource?: (source: Source) => void,
+): CiteContext {
+  return {
+    citations: result.record.citations,
+    passages: result.record.passages,
+    numbering: new Map(),
+    activeId: activeSourceId ?? null,
+    onOpen: (source) => onOpenSource?.(source),
+    label,
+    language: result.trace.language,
+  }
 }

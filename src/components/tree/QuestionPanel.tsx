@@ -2,8 +2,8 @@
 // article), a free-text answer and "Answer now". Reopening an earlier question marks the answer on
 // the active path; a different answer starts a sibling branch.
 
-import { ArrowUp, Check, CircleDot } from 'lucide-react'
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { ArrowUp, Check, CircleDot, PencilLine } from 'lucide-react'
+import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { INTERVIEW_LIMITS } from '../../api/interview'
 import { COPY, type Lang } from '../../i18n'
 import { detectLang } from '../../lib/lang'
@@ -92,21 +92,31 @@ export function QuestionPanel({
             openPassageId={openPassageId}
             onRetry={onRetry}
             onOpenPassage={onOpenPassage}
+            actions={
+              <LeafActions
+                key={focus.node.id}
+                tree={tree}
+                nodeId={focus.node.id}
+                lang={lang}
+                onAct={onAct}
+                onOpenDraft={onOpenDraft}
+              />
+            }
           />
         ) : (
-          <StartView node={focus.node} lang={lang} />
-        )}
-        {focus.kind !== 'question' && (
-          <div className="mt-5">
-            <LeafActions
-              key={focus.node.id}
-              tree={tree}
-              nodeId={focus.node.id}
-              lang={lang}
-              onAct={onAct}
-              onOpenDraft={onOpenDraft}
-            />
-          </div>
+          <>
+            <StartView node={focus.node} lang={lang} />
+            <div className="mt-5">
+              <LeafActions
+                key={focus.node.id}
+                tree={tree}
+                nodeId={focus.node.id}
+                lang={lang}
+                onAct={onAct}
+                onOpenDraft={onOpenDraft}
+              />
+            </div>
+          </>
         )}
       </div>
     </aside>
@@ -138,6 +148,7 @@ function QuestionView({
 }) {
   const t = COPY[lang]
   const [text, setText] = useState('')
+  const [writing, setWriting] = useState(false)
   const header = (
     <p className="mb-2 text-caption text-fg-muted">{t.tree.questionOf(number, T.MAX_DEPTH)}</p>
   )
@@ -173,10 +184,15 @@ function QuestionView({
     if (!text.trim()) return
     onAnswer(node.id, { text })
     setText('')
+    setWriting(false)
   }
   const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) submit(event)
+    if (event.key === 'Escape' && question.choices.length) setWriting(false)
   }
+  // The user can always answer in their own words: as the last option, which opens a field. A
+  // question without choices opens it straight away.
+  const editorOpen = writing || !question.choices.length
 
   return (
     <div className="space-y-5">
@@ -187,8 +203,7 @@ function QuestionView({
         </h2>
       </div>
 
-      {question.choices.length > 0 && (
-        <ul className="space-y-2">
+      <ul className="space-y-2">
           {question.choices.map((choice) => {
             const isChosen = chosen?.data.choiceId === choice.id
             const explored = !isChosen && answers.some((a) => a.data.choiceId === choice.id)
@@ -223,8 +238,62 @@ function QuestionView({
               </li>
             )
           })}
-        </ul>
-      )}
+        <li>
+          {editorOpen ? (
+            <form
+              onSubmit={submit}
+              className="flex items-end gap-2 rounded-md border border-primary-border bg-bg p-2 ps-3.5 focus-within:border-primary"
+            >
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={onKey}
+                rows={2}
+                autoFocus={writing}
+                maxLength={INTERVIEW_LIMITS.answerChars}
+                placeholder={t.tree.ownWords}
+                aria-label={t.tree.writeAnswer}
+                dir="auto"
+                className="max-h-40 min-h-12 flex-1 resize-none bg-transparent py-1.5 text-body outline-none placeholder:text-fg-muted"
+              />
+              <button
+                type="submit"
+                disabled={!text.trim()}
+                aria-label={t.tree.sendAnswer}
+                className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary transition-colors duration-150 hover:bg-primary-hover disabled:bg-bg-muted disabled:text-fg-muted"
+              >
+                <ArrowUp size={18} strokeWidth={1.8} />
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setWriting(true)}
+              aria-pressed={!!ownAnswer}
+              className={`flex min-h-11 w-full items-center gap-3 rounded-md border px-3.5 py-2 text-start text-body transition-colors duration-150 ${
+                ownAnswer
+                  ? 'border-primary-border bg-primary-tint text-fg'
+                  : 'border-dashed border-border-strong bg-bg text-fg-muted hover:bg-bg-muted hover:text-fg'
+              }`}
+            >
+              <PencilLine size={16} strokeWidth={1.6} aria-hidden className="shrink-0" />
+              <span className="min-w-0 flex-1">
+                {ownAnswer ? (
+                  <bdi className="font-medium">{ownAnswer}</bdi>
+                ) : (
+                  t.tree.writeAnswer
+                )}
+              </span>
+              {ownAnswer && (
+                <span className="flex shrink-0 items-center gap-1 text-caption font-medium text-primary">
+                  <Check size={14} strokeWidth={2} aria-hidden />
+                  {t.tree.chosen}
+                </span>
+              )}
+            </button>
+          )}
+        </li>
+      </ul>
 
       {question.why && (
         <div className="rounded-md border border-border bg-bg p-3.5">
@@ -244,42 +313,6 @@ function QuestionView({
             />
           </p>
         </div>
-      )}
-
-      {ownAnswer && (
-        <div className="text-small">
-          <p className="text-caption text-fg-muted">{t.tree.chosen}</p>
-          <p className="font-medium" dir="auto">
-            {ownAnswer}
-          </p>
-        </div>
-      )}
-
-      {question.free_text && (
-        <form
-          onSubmit={submit}
-          className="flex items-end gap-2 rounded-2xl border border-border bg-bg p-2 ps-3.5 focus-within:border-border-strong"
-        >
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={onKey}
-            rows={1}
-            maxLength={INTERVIEW_LIMITS.answerChars}
-            placeholder={t.tree.ownWords}
-            aria-label={t.tree.ownWords}
-            dir="auto"
-            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-body outline-none placeholder:text-fg-muted"
-          />
-          <button
-            type="submit"
-            disabled={!text.trim()}
-            aria-label={t.tree.sendAnswer}
-            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary transition-colors duration-150 hover:bg-primary-hover disabled:bg-bg-muted disabled:text-fg-muted"
-          >
-            <ArrowUp size={18} strokeWidth={1.8} />
-          </button>
-        </form>
       )}
 
       <div className="border-t border-border pt-4">
@@ -304,6 +337,7 @@ function LeafView({
   openPassageId,
   onRetry,
   onOpenPassage,
+  actions,
 }: {
   tree: T.Tree
   node: T.NodeOf<'leaf'>
@@ -312,6 +346,8 @@ function LeafView({
   openPassageId: string | null
   onRetry: (nodeId: string) => void
   onOpenPassage: (passageId: string) => void
+  /** "Pour aller plus loin": shown above the facts and the answer. */
+  actions: ReactNode
 }) {
   const t = COPY[lang]
   const { facts, steps, result, task, reason } = node.data
@@ -351,21 +387,13 @@ function LeafView({
           <p className="mt-2 text-caption text-fg-muted">{t.tree.ungrounded}</p>
         )}
       </div>
-      {result && ctx && task !== 'document' && (
-        <div className="text-body">
-          {outcome !== 'answered' ? (
-            <p lang={result.trace.language} dir="auto">
-              {result.record.answer}
-            </p>
-          ) : draft ? (
-            <div className="font-law" lang={result.trace.language} dir="auto">
-              <CitedMarkdown text={T.fillPlaceholders(draft, node.data.values)} ctx={ctx} />
-            </div>
-          ) : (
-            <AnswerBody result={result} ctx={ctx} />
-          )}
+      {steps.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-[14px] font-semibold">{t.progress}</h2>
+          <ProgressSteps steps={steps} running={node.status === 'pending'} kind={task} lang={lang} />
         </div>
       )}
+      {actions}
       {task !== 'document' && (
         <div>
           <h2 className="mb-2 text-[14px] font-semibold">{t.tree.facts}</h2>
@@ -387,10 +415,20 @@ function LeafView({
           )}
         </div>
       )}
-      {steps.length > 0 && (
-        <div>
-          <h2 className="mb-2 text-[14px] font-semibold">{t.progress}</h2>
-          <ProgressSteps steps={steps} running={node.status === 'pending'} kind={task} lang={lang} />
+      {result && ctx && task !== 'document' && (
+        <div className="text-body">
+          <h2 className="mb-2 text-[14px] font-semibold">{task === 'brief' ? t.tree.draftResult : t.tree.answer}</h2>
+          {outcome !== 'answered' ? (
+            <p lang={result.trace.language} dir="auto">
+              {result.record.answer}
+            </p>
+          ) : draft ? (
+            <div className="font-law" lang={result.trace.language} dir="auto">
+              <CitedMarkdown text={T.fillPlaceholders(draft, node.data.values)} ctx={ctx} />
+            </div>
+          ) : (
+            <AnswerBody result={result} ctx={ctx} />
+          )}
         </div>
       )}
     </div>
