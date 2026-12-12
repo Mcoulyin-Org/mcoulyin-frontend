@@ -171,6 +171,12 @@ export function factsTo(tree: Tree, nodeId: string): Fact[] {
   return pathTo(tree, nodeId).map((p) => ({ question: p.question, answer: p.answer }))
 }
 
+/** The task a leaf at `nodeId` runs: the root's own task, or a question under a finding. */
+export function leafTaskFor(tree: Tree, nodeId: string): TaskKind {
+  const start = interviewStart(tree, nodeId)
+  return start.kind === 'root' ? start.data.task : 'question'
+}
+
 /** True when a question asked under `nodeId` would be within MAX_DEPTH. */
 export function canAsk(tree: Tree, nodeId: string): boolean {
   return pathTo(tree, nodeId).length < MAX_DEPTH
@@ -226,20 +232,23 @@ export function resolveQuestion(tree: Tree, id: string, step: InterviewStep): Tr
   const node = mustKind(tree, id, 'question')
   const next = { ...tree, passages: mergePassages(tree.passages, step.passages) }
   if (step.type === 'question') return put(next, { ...node, status: 'ready', error: undefined, data: step.question })
-  const start = interviewStart(tree, id)
-  const task: TaskKind = start.kind === 'root' ? start.data.task : 'question'
   return put(next, {
     id,
     parentId: node.parentId,
     kind: 'leaf',
     status: 'pending',
-    data: { task, facts: step.facts, steps: [], result: null },
+    data: { task: leafTaskFor(tree, id), facts: step.facts, steps: [], result: null },
   })
 }
 
 /** Mark a pending question or leaf as failed; the message is shown on the node. */
 export function failNode(tree: Tree, id: string, message: string): Tree {
   return put(tree, { ...must(tree, id), status: 'error', error: message })
+}
+
+/** Put a failed node back to pending, and make it active, before retrying its call. */
+export function markPending(tree: Tree, id: string): Tree {
+  return put(tree, { ...must(tree, id), status: 'pending', error: undefined }, true)
 }
 
 /**

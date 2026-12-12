@@ -2,6 +2,8 @@
 // stateless: the UI sends the path from the interview root to the current node on every call, and
 // gets back the next grounded question or `ready` with the facts that settle the answer.
 
+import { API_BASE, API_KEY, INTERVIEW_MOCK } from '../config'
+import { apiError } from './client'
 import type { Citation, Finding } from './types'
 
 export type InterviewRootKind = 'question' | 'brief' | 'finding'
@@ -58,3 +60,31 @@ export const INTERVIEW_LIMITS = {
   answerChars: 500,
   passages: 40,
 } as const
+
+/** The next grounded question for a path, or `ready`. One LLM call; no stream. */
+export async function nextQuestion(request: InterviewRequest, signal?: AbortSignal): Promise<InterviewStep> {
+  if (INTERVIEW_MOCK) return mockNext(request, signal)
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' }
+  if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`
+  const response = await fetch(`${API_BASE}/api/v1/interview/next`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(request),
+    signal,
+  })
+  if (!response.ok) throw await apiError(response)
+  return response.json()
+}
+
+/** The demo script, loaded only when the mock is on, after a short wait so pending states show. */
+async function mockNext(request: InterviewRequest, signal?: AbortSignal): Promise<InterviewStep> {
+  const { demoInterviewNext } = await import('../fixtures/tree-demo')
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, 700)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    })
+  })
+  return demoInterviewNext(request)
+}

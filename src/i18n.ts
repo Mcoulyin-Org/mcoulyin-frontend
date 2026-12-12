@@ -208,6 +208,23 @@ const fr = {
   cancel: 'Annuler',
   save: 'Enregistrer',
   messageCount: (n: number) => `${n} message${n > 1 ? 's' : ''}`,
+  tree: {
+    panel: 'Question en cours',
+    situation: 'Votre situation',
+    questionOf: (n: number, max: number) => `Question ${n} sur ${max}`,
+    why: 'Pourquoi cette question',
+    ownWords: 'Ou répondez avec vos mots…',
+    sendAnswer: 'Envoyer la réponse',
+    answerNow: 'Répondre maintenant',
+    answerNowHint: 'Obtenir la réponse avec les faits déjà donnés.',
+    thinking: 'Recherche de la question qui change la réponse…',
+    explored: 'Déjà explorée',
+    chosen: 'Votre réponse',
+    facts: 'Faits établis',
+    noFacts: 'Aucun fait précisé.',
+    leafRunning: 'Réponse en cours pour ce scénario…',
+    leafReady: 'Réponse prête pour ce scénario.',
+  },
 }
 
 type Copy = typeof fr
@@ -412,6 +429,23 @@ const ar: Copy = {
   cancel: 'إلغاء',
   save: 'حفظ',
   messageCount: (n: number) => arPlural(n, 'رسالة واحدة', 'رسالتان', 'رسائل', 'رسالة'),
+  tree: {
+    panel: 'السؤال الحالي',
+    situation: 'وضعيتك',
+    questionOf: (n: number, max: number) => `السؤال ${n} من ${max}`,
+    why: 'لماذا هذا السؤال',
+    ownWords: 'أو أجب بكلماتك…',
+    sendAnswer: 'إرسال الإجابة',
+    answerNow: 'أجب الآن',
+    answerNowHint: 'الحصول على الإجابة بالوقائع المقدَّمة حتى الآن.',
+    thinking: 'البحث عن السؤال الذي يغيّر الإجابة…',
+    explored: 'تم استكشافها',
+    chosen: 'إجابتك',
+    facts: 'الوقائع الثابتة',
+    noFacts: 'لم تُحدَّد أي وقائع.',
+    leafRunning: 'جارٍ إعداد الإجابة لهذا السيناريو…',
+    leafReady: 'الإجابة جاهزة لهذا السيناريو.',
+  },
 }
 
 export const COPY: Record<Lang, Copy> = { fr, ar }

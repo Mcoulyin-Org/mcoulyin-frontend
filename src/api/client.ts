@@ -84,7 +84,7 @@ export function atPage(url: string, page: number): string {
   return `${hash < 0 ? url : url.slice(0, hash)}#page=${page}`
 }
 
-async function apiError(response: Response): Promise<ApiError> {
+export async function apiError(response: Response): Promise<ApiError> {
   let message = response.statusText
   try {
     const body = await response.json()

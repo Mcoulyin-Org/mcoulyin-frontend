@@ -7,3 +7,7 @@ export const API_BASE: string = import.meta.env.VITE_API_BASE || ''
 
 // Bearer token for the task endpoints (API_KEY in the back-end's .env).
 export const API_KEY: string = import.meta.env.VITE_API_KEY || ''
+
+// "1" answers POST /interview/next from the fictional demo script (src/fixtures/tree-demo.ts)
+// instead of the back-end, until the endpoint lands. Never set it for a demo build.
+export const INTERVIEW_MOCK: boolean = import.meta.env.VITE_INTERVIEW_MOCK === '1'
