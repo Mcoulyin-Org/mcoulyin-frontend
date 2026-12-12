@@ -143,7 +143,7 @@ function useDateFormat(lang: Lang) {
   })
 }
 
-/** Recent conversations grouped by date, with inline rename and delete (Claude / ChatGPT style). */
+/** Recent conversations grouped by date, with inline rename and delete. */
 function RecentList({
   entries,
   lang,
