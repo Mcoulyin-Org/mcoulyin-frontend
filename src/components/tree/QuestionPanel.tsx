@@ -2,7 +2,7 @@
 // article), a free-text answer and "Answer now". Reopening an earlier question marks the answer on
 // the active path; a different answer starts a sibling branch.
 
-import { ArrowUp, Check, CircleDot, PencilLine } from 'lucide-react'
+import { ArrowUp, Check, CircleDot, Download, PencilLine } from 'lucide-react'
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { INTERVIEW_LIMITS } from '../../api/interview'
 import { COPY, type Lang } from '../../i18n'
@@ -11,6 +11,8 @@ import * as T from '../../lib/tree'
 import type { DraftResult } from '../../api/types'
 import { finalDetail } from '../../lib/result'
 import { CitedMarkdown, CitedText, type CiteContext } from '../CitedText'
+import { PlaceholderFields } from '../DraftWorkspace'
+import { downloadDraftPdf } from '../../lib/pdf'
 import { AnswerBody } from '../Results'
 import type { LeafAction } from '../../lib/useTree'
 import { LeafActions } from './LeafActions'
@@ -49,6 +51,7 @@ export function QuestionPanel({
   onOpenPassage,
   onAct,
   onOpenDraft,
+  onValues,
 }: {
   tree: T.Tree
   errors: Record<string, Error>
@@ -60,6 +63,8 @@ export function QuestionPanel({
   onOpenPassage: (passageId: string) => void
   onAct: (nodeId: string, action: LeafAction) => void
   onOpenDraft?: (leafId: string) => void
+  /** Keep what the user typed in a draft leaf's placeholder fields. */
+  onValues?: (leafId: string, values: Record<string, string>) => void
 }) {
   const t = COPY[lang]
   const focus = focusOf(tree)
@@ -92,6 +97,7 @@ export function QuestionPanel({
             openPassageId={openPassageId}
             onRetry={onRetry}
             onOpenPassage={onOpenPassage}
+            onValues={onValues}
             actions={
               <LeafActions
                 key={focus.node.id}
@@ -337,6 +343,7 @@ function LeafView({
   openPassageId,
   onRetry,
   onOpenPassage,
+  onValues,
   actions,
 }: {
   tree: T.Tree
@@ -346,6 +353,7 @@ function LeafView({
   openPassageId: string | null
   onRetry: (nodeId: string) => void
   onOpenPassage: (passageId: string) => void
+  onValues?: (leafId: string, values: Record<string, string>) => void
   /** "Pour aller plus loin": shown above the facts and the answer. */
   actions: ReactNode
 }) {
@@ -362,7 +370,9 @@ function LeafView({
     label: t.source,
     language: result.trace.language,
   }
-  const draft = result && task === 'brief' ? finalDetail<DraftResult>(result)?.document : null
+  const draftResult = result && task === 'brief' ? finalDetail<DraftResult>(result) : null
+  const draft = draftResult?.document ?? null
+  const filled = draft ? T.fillPlaceholders(draft, node.data.values) : null
   return (
     <div className="space-y-5">
       <div>
@@ -422,10 +432,40 @@ function LeafView({
             <p lang={result.trace.language} dir="auto">
               {result.record.answer}
             </p>
-          ) : draft ? (
-            <div className="font-law" lang={result.trace.language} dir="auto">
-              <CitedMarkdown text={T.fillPlaceholders(draft, node.data.values)} ctx={ctx} />
-            </div>
+          ) : filled ? (
+            <>
+              {onValues && draftResult && draftResult.placeholders.length > 0 && (
+                <div className="mb-4">
+                  <h3 className="mb-2 text-caption font-medium text-fg-muted">{t.placeholders}</h3>
+                  <PlaceholderFields
+                    tokens={draftResult.placeholders}
+                    values={node.data.values}
+                    onValues={(values) => onValues(node.id, values)}
+                    language={result.trace.language}
+                  />
+                </div>
+              )}
+              <div className="font-law" lang={result.trace.language} dir="auto">
+                <CitedMarkdown text={filled} ctx={ctx} />
+              </div>
+              <div className="mt-4 border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadDraftPdf({
+                      title: draftResult?.doc_type || t.draftPane,
+                      markdown: filled,
+                      language: result.trace.language,
+                    })
+                  }
+                  className="inline-flex h-9 items-center gap-2 rounded-md bg-primary-bg px-4 text-small font-medium text-on-primary transition-colors duration-150 hover:bg-primary-bg-hover active:scale-[0.98]"
+                >
+                  <Download size={15} strokeWidth={1.7} />
+                  {t.downloadPdf}
+                </button>
+                <p className="mt-2 text-caption text-fg-muted">{t.downloadPdfHint}</p>
+              </div>
+            </>
           ) : (
             <AnswerBody result={result} ctx={ctx} />
           )}

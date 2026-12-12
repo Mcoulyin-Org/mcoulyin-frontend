@@ -1,11 +1,12 @@
 // Drafting from a brief (C1-Draft, S-FR-DraftEmpty): the conversation in a 460px column, the draft
 // in an editor pane beside it with its properties, and "Brouillon / Obligations" tabs.
 
-import { Copy, FileText } from 'lucide-react'
+import { Copy, Download, FileText } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { DraftResult, TaskInput, TaskResult, TraceStep } from '../api/types'
+import type { DraftResult, Language, TaskInput, TaskResult, TraceStep } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { draftObligations, finalDetail, type Obligation } from '../lib/result'
+import { downloadDraftPdf } from '../lib/pdf'
 import { fillPlaceholders } from '../lib/tree'
 import { CitedMarkdown, CitedText, type CiteContext } from './CitedText'
 import { Composer } from './Composer'
@@ -315,8 +316,17 @@ export function Editor({
         </h2>
         <button
           type="button"
+          onClick={() => downloadDraftPdf({ title: draft?.doc_type || t.draftPane, markdown: document, language })}
+          title={t.downloadPdfHint}
+          className="ms-auto flex h-9 shrink-0 items-center gap-2 rounded-[10px] border border-border bg-bg-elevated px-3.5 text-[13.5px] font-medium shadow-xs transition-colors duration-150 hover:bg-bg-subtle"
+        >
+          <Download size={15} strokeWidth={1.7} />
+          <span className="max-sm:sr-only">{t.downloadPdf}</span>
+        </button>
+        <button
+          type="button"
           onClick={copy}
-          className="ms-auto flex h-9 shrink-0 items-center gap-2 rounded-[10px] bg-primary-bg px-3.5 text-[13.5px] font-medium text-on-primary transition-colors duration-150 hover:bg-primary-bg-hover active:scale-[0.98]"
+          className="flex h-9 shrink-0 items-center gap-2 rounded-[10px] bg-primary-bg px-3.5 text-[13.5px] font-medium text-on-primary transition-colors duration-150 hover:bg-primary-bg-hover active:scale-[0.98]"
         >
           <Copy size={15} strokeWidth={1.7} />
           {copied ? t.copied : t.copyText}
@@ -356,20 +366,13 @@ export function Editor({
           )}
         </dl>
         {onValues && draft && placeholders > 0 && (
-          <div className="mx-4 mt-2 grid gap-2.5 rounded-xl border border-border bg-bg-elevated p-3.5 sm:grid-cols-2 md:mx-7">
-            {draft.placeholders.map((token) => (
-              <label key={token} className="flex min-w-0 flex-col gap-1">
-                <PlaceholderToken>{token}</PlaceholderToken>
-                <input
-                  value={values?.[token] ?? ''}
-                  onChange={(e) => onValues({ ...values, [token]: e.target.value })}
-                  dir="auto"
-                  lang={language}
-                  className="h-9 rounded-md border border-border bg-bg px-3 text-small outline-none focus:border-border-strong"
-                />
-              </label>
-            ))}
-          </div>
+          <PlaceholderFields
+            tokens={draft.placeholders}
+            values={values}
+            onValues={onValues}
+            language={language}
+            className="mx-4 mt-2 rounded-xl border border-border bg-bg-elevated p-3.5 sm:grid-cols-2 md:mx-7"
+          />
         )}
 
         <div className="mx-3 mt-2 mb-6 flex flex-col rounded-xl border border-border bg-bg-elevated shadow-card md:mx-7">
@@ -420,6 +423,41 @@ export function Editor({
         </div>
       </div>
     </>
+  )
+}
+
+/**
+ * A field per placeholder of a draft. What the user types fills the text shown, copied and saved
+ * as PDF, and is never sent to the model.
+ */
+export function PlaceholderFields({
+  tokens,
+  values,
+  onValues,
+  language,
+  className = '',
+}: {
+  tokens: string[]
+  values?: Record<string, string>
+  onValues: (values: Record<string, string>) => void
+  language: Language
+  className?: string
+}) {
+  return (
+    <div className={`grid gap-2.5 ${className}`}>
+      {tokens.map((token) => (
+        <label key={token} className="flex min-w-0 flex-col items-start gap-1">
+          <PlaceholderToken>{token}</PlaceholderToken>
+          <input
+            value={values?.[token] ?? ''}
+            onChange={(e) => onValues({ ...values, [token]: e.target.value })}
+            dir="auto"
+            lang={language}
+            className="h-9 w-full rounded-md border border-border bg-bg px-3 text-small outline-none focus:border-border-strong"
+          />
+        </label>
+      ))}
+    </div>
   )
 }
 
