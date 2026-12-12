@@ -32,6 +32,8 @@ export interface TreeSession {
   /** An action on a leaf or a finding (LeafActions): a new leaf or interview on the same branch. */
   act: (nodeId: string, action: LeafAction) => void
   retry: (nodeId: string) => void
+  /** Keep what the user typed for a draft leaf's placeholders. */
+  setValues: (leafId: string, values: Record<string, string>) => void
   select: (nodeId: string) => void
   reset: () => void
 }
@@ -230,6 +232,13 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     [commit, fetchQuestion, runLeaf],
   )
 
+  const setValues = useCallback(
+    (leafId: string, values: Record<string, string>) => {
+      if (current.current?.nodes[leafId]) commit(T.setLeafValues(current.current, leafId, values))
+    },
+    [commit],
+  )
+
   const select = useCallback(
     (nodeId: string) => {
       if (current.current) commit(T.setActive(current.current, nodeId))
@@ -244,5 +253,5 @@ export function useTreeSession(initial: T.Tree | null = null): TreeSession {
     commit(null)
   }, [abortAll, commit])
 
-  return { tree, errors, start, load, answer, answerNow, act, retry, select, reset }
+  return { tree, errors, start, load, answer, answerNow, act, retry, setValues, select, reset }
 }

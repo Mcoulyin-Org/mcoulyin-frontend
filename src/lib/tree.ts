@@ -46,6 +46,9 @@ export interface LeafData {
   // The brief, question or check instruction of a leaf an action made (LeafActions); absent, the
   // leaf runs the interview's own question or brief.
   prompt?: string
+  // A draft's placeholders as the user filled them in, by token ("[DATE DE DÉBUT]" → "1er mars").
+  // Typed by the user, shown and copied with the draft, never sent to the model.
+  values?: Record<string, string>
 }
 
 export interface FindingData {
@@ -384,6 +387,17 @@ export function finishLeaf(tree: Tree, id: string, result: TaskResult): Tree {
     error: undefined,
     data: { ...leaf.data, steps: result.trace.steps, result },
   })
+}
+
+/** Keep the values the user typed for a draft leaf's placeholders. */
+export function setLeafValues(tree: Tree, id: string, values: Record<string, string>): Tree {
+  const leaf = mustKind(tree, id, 'leaf')
+  return put(tree, { ...leaf, data: { ...leaf.data, values } })
+}
+
+/** A draft with each filled placeholder replaced by its value; empty ones stay as tokens. */
+export function fillPlaceholders(text: string, values: Record<string, string> = {}): string {
+  return Object.entries(values).reduce((out, [token, value]) => (value.trim() ? out.split(token).join(value.trim()) : out), text)
 }
 
 /** A check leaf's findings become nodes under it, in the order given. */

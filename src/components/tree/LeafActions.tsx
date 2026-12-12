@@ -3,7 +3,7 @@
 // each one runs is written in the language of the situation, as the agent answers in the language
 // of what it is given.
 
-import { FileCheck, MessageSquare, Pencil } from 'lucide-react'
+import { FileCheck, FileText, MessageSquare, Pencil } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { COPY, type Lang } from '../../i18n'
 import { ACCEPT, fileProblem } from '../../lib/files'
@@ -21,11 +21,13 @@ export function LeafActions({
   nodeId,
   lang,
   onAct,
+  onOpenDraft,
 }: {
   tree: T.Tree
   nodeId: string
   lang: Lang
   onAct: (nodeId: string, action: LeafAction) => void
+  onOpenDraft?: (leafId: string) => void
 }) {
   const t = COPY[lang]
   const fileInput = useRef<HTMLInputElement>(null)
@@ -34,7 +36,17 @@ export function LeafActions({
   const situation = T.situationOf(tree, nodeId)
 
   let actions: ReactNode = null
-  if (node.kind === 'leaf' && node.status === 'ready' && node.data.task === 'question') {
+  if (node.kind === 'leaf' && node.status === 'ready' && node.data.task === 'brief') {
+    if (node.data.result?.trace.outcome !== 'answered' || !onOpenDraft) return null
+    actions = (
+      <Action
+        icon={<FileText size={16} strokeWidth={1.6} />}
+        label={t.tree.openDraft}
+        hint={t.tree.openDraftHint}
+        onClick={() => onOpenDraft(nodeId)}
+      />
+    )
+  } else if (node.kind === 'leaf' && node.status === 'ready' && node.data.task === 'question') {
     if (node.data.result?.trace.outcome !== 'answered') return null
     const copy = promptCopy(situation, lang)
     const check = (file: File | undefined) => {

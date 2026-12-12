@@ -48,6 +48,7 @@ export function QuestionPanel({
   onRetry,
   onOpenPassage,
   onAct,
+  onOpenDraft,
 }: {
   tree: T.Tree
   errors: Record<string, Error>
@@ -58,6 +59,7 @@ export function QuestionPanel({
   onRetry: (nodeId: string) => void
   onOpenPassage: (passageId: string) => void
   onAct: (nodeId: string, action: LeafAction) => void
+  onOpenDraft?: (leafId: string) => void
 }) {
   const t = COPY[lang]
   const focus = focusOf(tree)
@@ -96,7 +98,14 @@ export function QuestionPanel({
         )}
         {focus.kind !== 'question' && (
           <div className="mt-5">
-            <LeafActions key={focus.node.id} tree={tree} nodeId={focus.node.id} lang={lang} onAct={onAct} />
+            <LeafActions
+              key={focus.node.id}
+              tree={tree}
+              nodeId={focus.node.id}
+              lang={lang}
+              onAct={onAct}
+              onOpenDraft={onOpenDraft}
+            />
           </div>
         )}
       </div>
@@ -350,7 +359,7 @@ function LeafView({
             </p>
           ) : draft ? (
             <div className="font-law" lang={result.trace.language} dir="auto">
-              <CitedMarkdown text={draft} ctx={ctx} />
+              <CitedMarkdown text={T.fillPlaceholders(draft, node.data.values)} ctx={ctx} />
             </div>
           ) : (
             <AnswerBody result={result} ctx={ctx} />
