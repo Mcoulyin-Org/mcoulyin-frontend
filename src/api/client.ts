@@ -7,6 +7,12 @@ import type { HistoryMessage, PassageView, TaskInput, TaskResult, TraceStep } fr
 export { ApiError }
 
 /**
+ * Sent with every API call. A free ngrok tunnel answers browser requests without it with its own
+ * HTML warning page (no CORS headers), which the browser blocks and the UI reports as offline.
+ */
+export const TUNNEL_HEADERS: Record<string, string> = { 'ngrok-skip-browser-warning': '1' }
+
+/**
  * Run a task: `onStep` gets each step as the agent adds it, then the result resolves.
  * `history` is the chat so far (oldest first), so a follow-up question or brief keeps its context.
  */
@@ -16,7 +22,7 @@ export async function runTask(
   signal?: AbortSignal,
   history: HistoryMessage[] = [],
 ): Promise<TaskResult> {
-  const headers: Record<string, string> = { Accept: 'text/event-stream' }
+  const headers: Record<string, string> = { ...TUNNEL_HEADERS, Accept: 'text/event-stream' }
   if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`
   let response: Response
   if (input.kind === 'document') {
@@ -50,7 +56,10 @@ export async function runTask(
 
 /** A passage, its whole article and its twin in the other edition. */
 export async function getPassage(id: string, signal?: AbortSignal): Promise<PassageView> {
-  const response = await fetch(`${API_BASE}/api/v1/passages/${encodeURIComponent(id)}`, { signal })
+  const response = await fetch(`${API_BASE}/api/v1/passages/${encodeURIComponent(id)}`, {
+    signal,
+    headers: TUNNEL_HEADERS,
+  })
   if (!response.ok) throw await apiError(response)
   return response.json()
 }
@@ -71,7 +80,7 @@ export function hasLocalGazette(pdfUrl: string): Promise<boolean> {
   const url = gazetteUrl(pdfUrl.split('#')[0])
   let known = localGazettes.get(url)
   if (!known) {
-    known = fetch(url, { redirect: 'manual', headers: { Range: 'bytes=0-0' } })
+    known = fetch(url, { redirect: 'manual', headers: { ...TUNNEL_HEADERS, Range: 'bytes=0-0' } })
       .then((response) => {
         void response.body?.cancel()
         return response.type !== 'opaqueredirect' && response.ok
