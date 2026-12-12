@@ -170,6 +170,7 @@ export function pathTo(tree: Tree, nodeId: string): InterviewPathItem[] {
       question: question.data.text,
       answer: node.data.answer,
       choice_id: node.data.choiceId,
+      choices: question.data.choices.map((c) => c.label),
     })
   }
   return path
