@@ -16,12 +16,15 @@ export interface InterviewRoot {
   finding?: Finding // only for `finding` roots: the check report's finding, sent whole
 }
 
-/** One answered question, oldest first. `choice_id` is null for a free-text answer. */
+/** One answered question, oldest first. `choice_id` is null for a free-text answer. `choices`
+ * are the labels the question offered: they tell the server what a picked answer rules out
+ * ("Autre" means none of the others). */
 export interface InterviewPathItem {
   question_id: string
   question: string
   answer: string
   choice_id: string | null
+  choices: string[]
 }
 
 export interface InterviewRequest {
