@@ -2,6 +2,7 @@
 // name: the file itself stays on the user's machine.
 
 import type { HistoryMessage, TaskInput, TaskKind, TaskResult } from '../api/types'
+import { savable, type Tree } from './tree'
 
 const KEY = 'workbench.conversations.v2'
 const LEGACY_KEY = 'workbench.history.v1'
@@ -24,7 +25,8 @@ export interface Conversation {
   title: string
   createdAt: string // ISO time
   updatedAt: string // ISO time
-  turns: SavedTurn[]
+  turns: SavedTurn[] // empty for a scenario tree
+  tree?: Tree // a scenario tree, saved whole (its id is the entry's id)
 }
 
 export type DateGroup = 'today' | 'yesterday' | 'week' | 'older'
@@ -131,6 +133,28 @@ export function saveTurn(
   }
   const saved = persist([updated, ...rest])
   return { chatId: updated.id, conversations: saved }
+}
+
+/**
+ * Save a scenario tree as its history entry and move it to the top. Nothing is saved until the
+ * tree holds more than its root, as a chat is saved only once a turn has finished.
+ */
+export function saveTree(tree: Tree, conversations: Conversation[]): Conversation[] {
+  const saved = savable(tree)
+  const root = saved.nodes[saved.rootId]
+  if (root.kind !== 'root' || Object.keys(saved.nodes).length < 2) return conversations
+  const now = new Date().toISOString()
+  const existing = conversations.find((c) => c.id === tree.id)
+  const entry: Conversation = {
+    id: tree.id,
+    kind: root.data.task,
+    title: existing?.title ?? root.data.text,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+    turns: [],
+    tree: saved,
+  }
+  return persist([entry, ...conversations.filter((c) => c.id !== tree.id)])
 }
 
 export function renameConversation(

@@ -3,7 +3,7 @@
 import { Fragment } from 'react'
 import type { Citation, Language } from '../api/types'
 import { segment, type Source } from '../lib/citations'
-import { isList, listItems } from '../lib/markdown'
+import { parseBlocks } from '../lib/markdown'
 import { CitationChip, WithPlaceholders } from './ui'
 
 export interface CiteContext {
@@ -64,35 +64,37 @@ export function CitedText({ text, ctx }: { text: string; ctx: CiteContext }) {
 
 /** A Markdown draft, kept to what the drafting agent writes: headings, paragraphs, lists. */
 export function CitedMarkdown({ text, ctx }: { text: string; ctx: CiteContext }) {
-  const blocks = text.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)
   return (
     <>
-      {blocks.map((block, i) => {
-        if (block.startsWith('# '))
-          return (
+      {parseBlocks(text).map((block, i) => {
+        if (block.type === 'heading')
+          return block.level === 1 ? (
             <h2 key={i} className="mb-5 text-[22px] leading-8 font-semibold">
-              <CitedText text={block.slice(2)} ctx={ctx} />
+              <CitedText text={block.text} ctx={ctx} />
             </h2>
-          )
-        if (block.startsWith('## '))
-          return (
+          ) : (
             <h3 key={i} className="mt-6 mb-2 font-semibold">
-              <CitedText text={block.slice(3)} ctx={ctx} />
+              <CitedText text={block.text} ctx={ctx} />
             </h3>
           )
-        if (isList(block))
+        if (block.type === 'list')
           return (
             <ul key={i} className="mb-3 list-disc ps-6">
-              {listItems(block).map((item, j) => (
-                <li key={j}>
-                  <CitedText text={item} ctx={ctx} />
+              {block.items.map((item, j) => (
+                <li key={j} className={item.depth ? 'ms-5 list-[circle]' : undefined}>
+                  <CitedText text={item.text} ctx={ctx} />
                 </li>
               ))}
             </ul>
           )
         return (
           <p key={i} className="mb-3">
-            <CitedText text={block} ctx={ctx} />
+            {block.lines.map((line, j) => (
+              <span key={j}>
+                {j > 0 && <br />}
+                <CitedText text={line} ctx={ctx} />
+              </span>
+            ))}
           </p>
         )
       })}

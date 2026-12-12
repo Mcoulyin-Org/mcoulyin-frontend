@@ -6,25 +6,47 @@ import { COPY, type Lang } from '../i18n'
 import { formatRefs } from '../lib/citations'
 import { finalDetail, orderFindings } from '../lib/result'
 import { CitedText, type CiteContext } from './CitedText'
-import { isList, listItems, plainText } from '../lib/markdown'
+import { parseBlocks, plainText } from '../lib/markdown'
 import { FindingTag, WithPlaceholders } from './ui'
 
-export function AnswerBody({ result, ctx }: { result: TaskResult; ctx: CiteContext }) {
-  const paragraphs = result.record.answer.split(/\n{2,}/).filter((p) => p.trim())
+export function AnswerBody({
+  result,
+  ctx,
+  size = 'lg',
+}: {
+  result: TaskResult
+  ctx: CiteContext
+  /** "sm" for cards: comparison, list view. */
+  size?: 'lg' | 'sm'
+}) {
+  const gap = size === 'lg' ? 'mb-3.5' : 'mb-2'
   return (
-    <div className="text-body-lg" lang={result.trace.language} dir={result.trace.language === 'ar' ? 'rtl' : 'ltr'}>
-      {paragraphs.map((p, i) =>
-        isList(p) ? (
-          <ul key={i} className="mb-3.5 list-disc space-y-1 ps-6 last:mb-0">
-            {listItems(p).map((item, j) => (
-              <li key={j}>
-                <CitedText text={item} ctx={ctx} />
+    <div
+      className={size === 'lg' ? 'text-body-lg' : 'text-small'}
+      lang={result.trace.language}
+      dir={result.trace.language === 'ar' ? 'rtl' : 'ltr'}
+    >
+      {parseBlocks(result.record.answer).map((block, i) =>
+        block.type === 'list' ? (
+          <ul key={i} className={`${gap} list-disc space-y-1 ps-6 last:mb-0`}>
+            {block.items.map((item, j) => (
+              <li key={j} className={item.depth ? 'ms-5 list-[circle]' : undefined}>
+                <CitedText text={item.text} ctx={ctx} />
               </li>
             ))}
           </ul>
+        ) : block.type === 'heading' ? (
+          <p key={i} className={`${gap} font-semibold last:mb-0`}>
+            <CitedText text={block.text} ctx={ctx} />
+          </p>
         ) : (
-          <p key={i} className="mb-3.5 last:mb-0">
-            <CitedText text={p} ctx={ctx} />
+          <p key={i} className={`${gap} last:mb-0`}>
+            {block.lines.map((line, j) => (
+              <span key={j}>
+                {j > 0 && <br />}
+                <CitedText text={line} ctx={ctx} />
+              </span>
+            ))}
           </p>
         ),
       )}
