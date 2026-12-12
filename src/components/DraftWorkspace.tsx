@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DraftResult, TaskInput, TaskResult, TraceStep } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { draftObligations, finalDetail, type Obligation } from '../lib/result'
+import { fillPlaceholders } from '../lib/tree'
 import { CitedMarkdown, CitedText, type CiteContext } from './CitedText'
 import { Composer } from './Composer'
 import { ProgressSteps } from './SidePanel'
@@ -256,22 +257,31 @@ function Conversation({
   )
 }
 
-function Editor({
+/**
+ * The draft with its properties and obligations. Given `values` and `onValues` (a scenario tree's
+ * draft leaf), each placeholder also gets a field: what the user types fills the text shown and
+ * copied, and is never sent to the model.
+ */
+export function Editor({
   result,
   lang,
   ctx,
   onOpenPassage,
+  values,
+  onValues,
 }: {
   result: TaskResult
   lang: Lang
   ctx: CiteContext
   onOpenPassage: (id: string) => void
+  values?: Record<string, string>
+  onValues?: (values: Record<string, string>) => void
 }) {
   const t = COPY[lang]
   const [tab, setTab] = useState<'draft' | 'obligations'>('draft')
   const [copied, setCopied] = useState(false)
   const draft = finalDetail<DraftResult>(result)
-  const document = draft?.document ?? result.record.answer
+  const document = fillPlaceholders(draft?.document ?? result.record.answer, values)
   const language = result.trace.language
   const obligations = draftObligations(result)
   const covered = obligations.filter((o) => o.status === 'covered').length
@@ -345,6 +355,22 @@ function Editor({
             </PropertyRow>
           )}
         </dl>
+        {onValues && draft && placeholders > 0 && (
+          <div className="mx-4 mt-2 grid gap-2.5 rounded-xl border border-border bg-bg-elevated p-3.5 sm:grid-cols-2 md:mx-7">
+            {draft.placeholders.map((token) => (
+              <label key={token} className="flex min-w-0 flex-col gap-1">
+                <PlaceholderToken>{token}</PlaceholderToken>
+                <input
+                  value={values?.[token] ?? ''}
+                  onChange={(e) => onValues({ ...values, [token]: e.target.value })}
+                  dir="auto"
+                  lang={language}
+                  className="h-9 rounded-md border border-border bg-bg px-3 text-small outline-none focus:border-border-strong"
+                />
+              </label>
+            ))}
+          </div>
+        )}
 
         <div className="mx-3 mt-2 mb-6 flex flex-col rounded-xl border border-border bg-bg-elevated shadow-card md:mx-7">
           <div className="flex h-[46px] shrink-0 items-center border-b border-border px-3.5">

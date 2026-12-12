@@ -112,10 +112,25 @@ export interface HistoryMessage {
   content: string
 }
 
+/** An answer the user gave along a scenario tree path, sent to a leaf's task as `facts`. */
+export interface Fact {
+  question: string
+  answer: string
+}
+
+/**
+ * What a scenario tree leaf adds to its task: the path's facts (at most 12) and the passages its
+ * questions relied on (at most 40), pinned so the agent doesn't search again.
+ */
+export interface LeafContext {
+  facts?: Fact[]
+  passages?: string[]
+}
+
 export type TaskInput =
-  | { kind: 'question'; question: string }
-  | { kind: 'brief'; brief: string; instruction?: string }
-  | { kind: 'document'; file: File; instruction?: string }
+  | ({ kind: 'question'; question: string } & LeafContext)
+  | ({ kind: 'brief'; brief: string; instruction?: string } & LeafContext)
+  | ({ kind: 'document'; file: File; instruction?: string } & LeafContext)
 
 export const PASSAGE_ID_RE =
   /^[fa]\d{7}\.[a-z]+-[0-9a-z-]+(?:~\d+)?\.(?:art\d+[a-z]*|pre|annex\d+|body)\.\d+$/

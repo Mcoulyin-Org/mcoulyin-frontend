@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { PASSAGE_ID_RE, type TaskKind } from '../api/types'
 import { COPY, type Lang } from '../i18n'
 import { groupConversations, type Conversation } from '../lib/history'
+import { scenarioCount } from '../lib/tree'
 
 const KIND_ICONS = { question: MessageSquare, document: FileCheck, brief: Pencil }
 
@@ -184,7 +185,7 @@ export function HistoryPage({
                                     {conv.title}
                                   </span>
                                   <span className="block text-caption text-fg-muted">
-                                    {t.historyKinds[conv.kind]} · {t.messageCount(conv.turns.length)}
+                                    {t.historyKinds[conv.kind]} · {(conv.tree ? t.tree.scenarios(scenarioCount(conv.tree)) : t.messageCount(conv.turns.length))}
                                     <span className="md:hidden"> · {dateFormat.format(new Date(conv.updatedAt))}</span>
                                   </span>
                                 </span>
