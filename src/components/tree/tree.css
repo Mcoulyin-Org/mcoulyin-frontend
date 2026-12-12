@@ -1,0 +1,117 @@
+/* Scenario tree styles: React Flow theming with Design.md tokens, animations, RTL & dark mode. */
+
+.qanun-tree-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke-default: var(--color-border-strong);
+  --xy-edge-stroke-width-default: 1.75;
+  --xy-controls-button-background-color: var(--color-bg-elevated);
+  --xy-controls-button-background-color-hover: var(--color-bg-muted);
+  --xy-controls-button-color: var(--color-fg-icon);
+  --xy-controls-button-border-color: var(--color-border);
+  --xy-minimap-background-color: var(--color-bg-elevated);
+  --xy-attribution-background-color: transparent;
+}
+
+.qanun-tree-flow .react-flow__node {
+  cursor: pointer;
+}
+
+.qanun-tree-flow .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--color-bg-elevated);
+  background: var(--color-border-strong);
+  transition: background-color 150ms var(--ease-atelier);
+}
+
+.qanun-tree-flow .react-flow__node.selected .react-flow__handle,
+.qanun-tree-flow .qanun-node-active .react-flow__handle {
+  background: var(--color-primary);
+}
+
+/* Diamond-edged chamfer accent for decision/question cards (shape before colour) */
+.qanun-question-card {
+  clip-path: polygon(
+    10px 0%,
+    calc(100% - 10px) 0%,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0% calc(100% - 10px),
+    0% 10px
+  );
+}
+
+/* Node fade-in when a node arrives or transitions from pending to ready */
+@keyframes tree-node-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.qanun-node-enter {
+  animation: tree-node-in 240ms var(--ease-atelier) both;
+}
+
+/* Edge draw-in animation */
+@keyframes tree-edge-draw {
+  from {
+    stroke-dashoffset: 320;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.qanun-tree-flow .qanun-edge-active path.react-flow__edge-path {
+  stroke: var(--color-primary);
+  stroke-width: 2.25;
+  stroke-dasharray: 320;
+  animation: tree-edge-draw 380ms var(--ease-atelier) forwards;
+}
+
+.qanun-tree-flow .qanun-edge-dimmed path.react-flow__edge-path {
+  stroke: var(--color-border-strong);
+  stroke-width: 1.5;
+  opacity: 0.45;
+  transition: opacity 200ms var(--ease-atelier);
+}
+
+.qanun-tree-flow .qanun-edge-pending path.react-flow__edge-path {
+  stroke: var(--color-primary-border);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 5;
+}
+
+/* Skeleton shimmer for pending nodes */
+@keyframes tree-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.qanun-skeleton {
+  background: var(--color-bg-muted);
+  animation: tree-skeleton-pulse 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qanun-node-enter,
+  .qanun-tree-flow .qanun-edge-active path.react-flow__edge-path,
+  .qanun-skeleton {
+    animation: none !important;
+    stroke-dasharray: none !important;
+  }
+}
