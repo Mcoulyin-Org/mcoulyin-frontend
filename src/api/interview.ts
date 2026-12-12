@@ -3,7 +3,7 @@
 // gets back the next grounded question or `ready` with the facts that settle the answer.
 
 import { API_BASE, API_KEY, INTERVIEW_MOCK } from '../config'
-import { apiError } from './client'
+import { apiError, TUNNEL_HEADERS } from './client'
 import type { Citation, Fact, Finding } from './types'
 
 export type { Fact }
@@ -70,7 +70,11 @@ export const INTERVIEW_LIMITS = {
 /** The next grounded question for a path, or `ready`. One LLM call; no stream. */
 export async function nextQuestion(request: InterviewRequest, signal?: AbortSignal): Promise<InterviewStep> {
   if (INTERVIEW_MOCK) return mockNext(request, signal)
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' }
+  const headers: Record<string, string> = {
+    ...TUNNEL_HEADERS,
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  }
   if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`
   const response = await fetch(`${API_BASE}/api/v1/interview/next`, {
     method: 'POST',
